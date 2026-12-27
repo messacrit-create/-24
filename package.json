@@ -1,7 +1,7 @@
 {
   "name": "pharmacy-24",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "Воронин Дмитрий",
   "description": "Аптека 24 — автор идеи: Воронин Дмитрий.",
   "type": "module",
@@ -35,11 +35,25 @@
     "appId": "com.messacrit.pharmacy24",
     "productName": "Аптека 24",
     "copyright": "Автор идеи: Воронин Дмитрий",
-    "directories": { "output": "release" },
-    "files": ["dist/**/*", "electron-main.cjs", "package.json", "build/icon.ico"],
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron-main.cjs",
+      "package.json",
+      "build/icon.ico"
+    ],
     "win": {
       "icon": "build/icon.ico",
-      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "artifactName": "Apteka-24-Setup-${version}.${ext}"
     },
     "nsis": {
@@ -52,7 +66,9 @@
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
       "installerHeaderIcon": "build/icon.ico",
-      "installerLanguages": ["ru_RU"],
+      "installerLanguages": [
+        "ru_RU"
+      ],
       "language": "1049"
     }
   }
