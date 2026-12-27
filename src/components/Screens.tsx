@@ -1,5 +1,5 @@
 import { useMemo, useState, type Dispatch, type ReactNode } from 'react';
-import { DIFFICULTIES, DIFFICULTY_ORDER, INTRO_PAGES, LARISA_PS, LARISA_RULES, clockAt, fmtReal, mulberry32, rankFor } from '../game/data';
+import { DIFFICULTIES, DIFFICULTY_ORDER, INTRO_PAGES, LARISA_RULES, clockAt, fmtReal, mulberry32, rankFor } from '../game/data';
 import { DOCTOR_LIST } from '../game/prescriptions';
 import { genVisitorBase } from '../game/visitors';
 import { audio } from '../game/audio';
@@ -129,7 +129,6 @@ export function Intro({ state: s, dispatch }: { state: GameState; dispatch: Disp
                   <li key={i} className="flex gap-2 text-[16px] leading-tight text-[#3a2f1a]"><span className="font-bold text-[#a8303c]">{i + 1}.</span>{r}</li>
                 ))}
               </ul>
-              <p className="mt-2.5 border-t-2 border-dashed border-[#a8303c]/50 pt-2 text-[15px] leading-tight text-[#8b1a26]">{LARISA_PS}</p>
               <div className="mt-2 text-right text-[16px] font-bold text-[#3d3115]">— Лариса. Прости.</div>
             </div>
           )}
