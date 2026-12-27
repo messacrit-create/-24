@@ -8,6 +8,7 @@ on:
       - 'package-lock.json'
       - 'src/**'
       - 'public/**'
+      - 'build/icon.ico'
       - 'vite.config.ts'
       - 'index.html'
       - 'capacitor.config.json'
@@ -46,6 +47,42 @@ jobs:
 
       - name: Generate Android project
         run: npx cap add android
+
+      - name: Apply the same app icon as Windows
+        run: |
+          python3 -m pip install --quiet Pillow
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageOps
+
+          source = Image.open("build/icon.ico").convert("RGBA")
+          # Use the largest artwork embedded in the Windows ICO.
+          if getattr(source, "n_frames", 1) > 1:
+              source.seek(max(range(source.n_frames), key=lambda i: source.size[0] * source.size[1]))
+              source = source.convert("RGBA")
+
+          # Android launcher densities: mdpi, hdpi, xhdpi, xxhdpi, xxxhdpi.
+          densities = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+          res = Path("android/app/src/main/res")
+          for density, size in densities.items():
+              folder = res / f"mipmap-{density}"
+              folder.mkdir(parents=True, exist_ok=True)
+              icon = ImageOps.contain(source, (size, size), Image.Resampling.LANCZOS)
+              canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+              canvas.alpha_composite(icon, ((size-icon.width)//2, (size-icon.height)//2))
+              for name in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
+                  canvas.save(folder / name, "PNG")
+
+          # Also replace adaptive-icon foreground assets used on Android 8+.
+          for density, size in densities.items():
+              folder = res / f"drawable-{density}"
+              folder.mkdir(parents=True, exist_ok=True)
+              icon = ImageOps.contain(source, (size, size), Image.Resampling.LANCZOS)
+              canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+              canvas.alpha_composite(icon, ((size-icon.width)//2, (size-icon.height)//2))
+              canvas.save(folder / "ic_launcher_foreground.png", "PNG")
+          print("Android launcher icons generated from build/icon.ico")
+          PY
 
       - name: Set Android minimum version to 13
         run: |
