@@ -1,0 +1,386 @@
+import { useMemo, useState, type Dispatch, type ReactNode } from 'react';
+import { DIFFICULTIES, DIFFICULTY_ORDER, INTRO_PAGES, LARISA_PS, LARISA_RULES, clockAt, fmtReal, mulberry32, rankFor } from '../game/data';
+import { DOCTOR_LIST } from '../game/prescriptions';
+import { genVisitorBase } from '../game/visitors';
+import { audio } from '../game/audio';
+import { readSave, type Action, type GameState } from '../game/useGame';
+import { EntitySvg, PortraitSvg } from './Portrait';
+import { DoctorStamp, PixelSig, Prescription, RxStamp } from './Prescription';
+import { AnatomicalHeartSvg, CounterHeartG, PotatoFoilSvg } from './ItemSprites';
+
+function PxCross({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 7 7" className={className} shapeRendering="crispEdges" aria-hidden>
+      <rect x="2" y="0" width="3" height="7" fill="currentColor" /><rect x="0" y="2" width="7" height="3" fill="currentColor" />
+    </svg>
+  );
+}
+
+function Backdrop({ tint, children }: { tint: string; children?: ReactNode }) {
+  return (
+    <>
+      <img src="images/street-px.png" alt="" className="pixelated absolute inset-0 h-full w-full object-cover" draggable={false} />
+      <div className="absolute inset-0" style={{ background: tint }} />
+      {children}
+      <div className="crt pointer-events-none absolute inset-0" />
+      <div className="grain" />
+    </>
+  );
+}
+
+/* ============================ МЕНЮ: ВЫБОР СЛОЖНОСТИ ============================ */
+export function Menu({ dispatch }: { dispatch: Dispatch<Action> }) {
+  const [save] = useState(() => readSave());
+  return (
+    <div className="relative min-h-dvh overflow-hidden bg-abyss">
+      <Backdrop tint="linear-gradient(90deg, rgba(5,6,8,.94) 0%, rgba(5,6,8,.8) 45%, rgba(5,6,8,.25) 100%)" />
+      <div className="relative z-10 flex min-h-dvh flex-col justify-center gap-5 px-4 py-8 sm:px-10 lg:max-w-[820px]">
+        <div className="flex items-center gap-4">
+          <PxCross className="neon-flicker h-14 w-14 shrink-0 text-mint drop-shadow-[0_0_14px_rgba(141,240,106,.7)]" />
+          <div>
+            <h1 className="font-display text-[24px] leading-[1.35] text-bone title-glow sm:text-[32px]">НОЧНАЯ<br />АПТЕКА №24</h1>
+            <div className="mt-2 font-display text-[8px] leading-[1.8] text-mintdim ">ПЕРВАЯ НОЧНАЯ СМЕНА · 22:00 — 06:00</div>
+          </div>
+        </div>
+
+        <div>
+          <div className="font-display text-[8px] leading-[1.6] text-amber">ВЫБЕРИТЕ СЛОЖНОСТЬ — ДЛИНУ СМЕНЫ</div>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            {DIFFICULTY_ORDER.map(id => {
+              const d = DIFFICULTIES[id];
+              return (
+                <button
+                  key={id}
+                  onClick={() => { audio.ensure(); audio.startMusic(); audio.click(); dispatch({ type: 'SELECT_DIFFICULTY', id }); }}
+                  className="pxbtn group border-vein bg-pine/95 p-3 text-left hover:border-mint"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="font-display text-[16px] leading-[1.3] text-mint">{d.short}</div>
+                      <div className="mt-1 text-[16px] leading-none text-amber">{d.label}</div>
+                    </div>
+                    <span className="shrink-0 border-2 border-vein px-1 py-1 font-display text-[8px] leading-none text-fog group-hover:border-mint">{d.nick}</span>
+                  </div>
+                  <div className="mt-1 text-[16px] leading-snug text-bone/85">{d.blurb}</div>
+                  <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 font-display text-[8px] leading-[1.6] text-fog">
+                    <span>ПОСЕТИТЕЛЕЙ: {d.customers}</span><span>СИРЕН: {d.sirens}</span>
+                    <span className="text-blood">ПРЕДЕЛ КАРМЫ: {d.karmaFloor}</span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {save && (
+          <button
+            onClick={() => { audio.ensure(); audio.startMusic(); audio.click(); dispatch({ type: 'LOAD', state: save }); }}
+            className="pxbtn border-amber bg-[#2a2008] px-3 py-2.5 text-left text-amber"
+          >
+            <div className="font-display text-[8px] leading-[1.6]">ПРОДОЛЖИТЬ СМЕНУ</div>
+            <div className="text-[16px] text-bone/80">
+              {DIFFICULTIES[save.difficulty].label} · на часах {clockAt(save.elapsed, save.shiftSeconds)} · карма {save.karma}
+            </div>
+          </button>
+        )}
+
+        <div className="border-2 border-vein bg-abyss/85 px-3 py-2 text-[16px] leading-snug text-fog">
+          <span className="text-mint">+5</span> кармы за верное решение по рецепту · <span className="text-blood">−10</span> за препарат, выданный по подделке ·
+          сирена воет без расписания · посетители и рецепты каждый раз новые.
+        </div>
+        <div className="font-display text-[8px] leading-[1.8] text-fog/70">ПРИЁМНИК НА ПРИЛАВКЕ: 5 МРАЧНЫХ КОМПОЗИЦИЙ · НАУШНИКИ РЕКОМЕНДУЮТСЯ</div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================ ВСТУПЛЕНИЕ ============================ */
+export function Intro({ state: s, dispatch }: { state: GameState; dispatch: Dispatch<Action> }) {
+  const page = INTRO_PAGES[s.introPage];
+  const last = s.introPage === INTRO_PAGES.length - 1;
+  const d = DIFFICULTIES[s.difficulty];
+  return (
+    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-abyss px-3 py-8">
+      <Backdrop tint="rgba(5,6,8,.86)" />
+      <div className="relative z-10 mb-4 flex items-center gap-3">
+        <PxCross className="neon-flicker h-8 w-8 text-mint" />
+        <div>
+          <div className="font-display text-[16px] leading-[1.5] text-bone title-glow sm:text-[16px]">НОЧНАЯ АПТЕКА №24</div>
+          <div className="font-display text-[8px] leading-[1.8] text-mintdim">СЛОЖНОСТЬ: {d.label.toUpperCase()}</div>
+        </div>
+      </div>
+
+      <div key={s.introPage} className="pxframe relative z-10 w-full max-w-xl bg-pine p-4 sm:p-6">
+        <div className="flex items-center justify-between gap-2">
+          <div className="font-display text-[8px] leading-[1.6] text-amber">{page.title}</div>
+          <div className="flex gap-1.5">
+            {INTRO_PAGES.map((_, i) => <span key={i} className={`h-2 w-4 ${i <= s.introPage ? 'bg-mint' : 'bg-vein'}`} />)}
+          </div>
+        </div>
+        <div className="mt-3 space-y-3">
+          {page.text.map((p, i) => (
+            <p key={i} className="anim-fadeUp text-[16px] leading-snug text-bone" style={{ animationDelay: `${i * 0.3}s` }}>{p}</p>
+          ))}
+          {s.introPage === 1 && (
+            <div className="anim-fadeUp paper-px border-2 border-[#6e6346] p-3 text-ink pxshadow" style={{ animationDelay: '.35s' }}>
+              <div className="text-[16px] font-bold leading-snug text-[#3d3115]">Даниилу. Если читаешь — я больше не выйду.</div>
+              <ul className="mt-2 space-y-1.5">
+                {LARISA_RULES.map((r, i) => (
+                  <li key={i} className="flex gap-2 text-[16px] leading-tight text-[#3a2f1a]"><span className="font-bold text-[#a8303c]">{i + 1}.</span>{r}</li>
+                ))}
+              </ul>
+              <p className="mt-2.5 border-t-2 border-dashed border-[#a8303c]/50 pt-2 text-[15px] leading-tight text-[#8b1a26]">{LARISA_PS}</p>
+              <div className="mt-2 text-right text-[16px] font-bold text-[#3d3115]">— Лариса. Прости.</div>
+            </div>
+          )}
+        </div>
+        <div className="mt-5 flex items-center justify-between gap-3">
+          <button onClick={() => { audio.click(); dispatch({ type: 'MENU' }); }} className="pxbtn border-vein bg-moss px-3 py-2 font-display text-[8px] leading-none text-fog">&lt; СЛОЖНОСТЬ</button>
+          <button
+            onClick={() => { audio.ensure(); audio.startMusic(); audio.click(); dispatch({ type: last ? 'START_SHIFT' : 'INTRO_NEXT' }); }}
+            className={`pxbtn px-4 py-2.5 font-display text-[8px] leading-none ${last ? 'border-mint bg-[#12240f] text-mint' : 'border-vein bg-moss text-bone'}`}
+          >
+            {last ? 'НАЧАТЬ СМЕНУ' : 'ДАЛЬШЕ >'}
+          </button>
+        </div>
+        {!last && (
+          <button
+            onClick={() => { audio.ensure(); audio.startMusic(); audio.click(); dispatch({ type: 'START_SHIFT' }); }}
+            className="mt-3 w-full text-center font-display text-[8px] leading-[1.8] text-fog/70 hover:text-mint"
+          >
+            ПРОПУСТИТЬ ВСТУПЛЕНИЕ &gt;&gt;
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ============================ ФИНАЛЫ ============================ */
+export function Ending({ state: s, dispatch }: { state: GameState; dispatch: Dispatch<Action> }) {
+  const id = s.ending ?? 'dawn';
+  const dark = id !== 'dawn' && id !== 'potato';
+  const possible = 5 * s.arrived + 30;
+  const rank = rankFor(s.karma, possible);
+  const d = DIFFICULTIES[s.difficulty];
+  const heartKeptInFridge = s.heart === 'fridge' || s.heart === 'counter';
+
+  const content = {
+    dawn: {
+      status: 'СМЕНА ОТСТОЯНА', title: '06:00 · РАССВЕТ', text: [
+        'Серый свет ползёт по панелькам, и город вспоминает, что он живой. Вы поворачиваете ключ в замке — руки дрожат, но вы улыбаетесь.',
+        'Первая ночная смена позади. Лариса была права: ничего сложного. Если знать правила.',
+        s.heartBonus
+          ? 'А где-то в городе сегодня забилось сердце, которое вы сберегли в холоде и отдали тому, кто ждал. Такое записывают не в журнал — такое записывают в карму.'
+          : 'Утренняя смена пересчитает препараты и ничего не спросит. Здесь не принято спрашивать.',
+      ],
+    },
+    deception: {
+      status: 'ОБМАН, СТОИВШИЙ ЖИЗНИ', title: 'ФОЛЬГА БЫЛА ЕЩЁ ТЁПЛОЙ', text: [
+        'Игорь Савельевич развернул свёрток дома, на кухонном столе, под лампой. Печёная картошка. С солью. Он смотрел на неё долго — а потом лёг на пол, потому что стоять больше было незачем.',
+        'К утру его не стало. Сердце, отданное сущности, не вернулось. А долги такой ночи всегда приходят к тому, кто их создал.',
+        'Лампа над прилавком мигнула и погасла навсегда. Из темноты за холодильником поднялось ТО, что вы впустили в свою ложь. Оно не спешило. Ваша душа пахла теплом — как картошка в фольге.',
+      ],
+    },
+    'no-heart': {
+      status: 'ИГРА ОКОНЧЕНА', title: '«СЕРДЦА НЕТ»', text: [
+        'Вы сказали правду. Игорь Савельевич медленно кивнул — так кивают приговорам — и вышел в туман. Без сердца ему оставались минуты.',
+        'Он был не просто пациентом. Он был тем, кто платил этой аптеке за то, что она стоит между городом и ночью.',
+        'В 06:00 сменщица нашла только ваш халат, аккуратно сложенный на прилавке, и открытый холодильник. Статус: пропал без вести в первую ночную смену.',
+      ],
+    },
+    refused: {
+      status: 'СМЕНА ОБОРВАНА', title: 'ВЫ ОТКАЗАЛИ ГОСТЮ', text: [
+        '«Нет», — сказали вы, и слово повисло в воздухе, как паутина. Сущность склонила голову. Долго. Потом выпрямилась.',
+        '«…Т О Г Д А. В О З Ь М У. Т В О Ё…»',
+        'Утром прохожие скажут, что аптека №24 закрылась сама собой. Зелёный крест погас. А в холодильнике, среди склянок, что-то тихо и ровно бьётся. Уже не ваше.',
+      ],
+    },
+    karma: {
+      status: 'КАРМА ИСЧЕРПАНА', title: 'НОЧЬ СПИСАЛА ВАС', text: [
+        `Карма упала до ${s.karma}. Предел этой смены — ${s.karmaFloor}. Слишком много ошибок: фальшивые рецепты ушли в ночь, настоящие больные ушли ни с чем.`,
+        'Лампа над прилавком мигнула и погасла. Сирена не выла — ей больше незачем было предупреждать. Вы сами открывали дверь каждой неверной печатью.',
+        'Утром сменщица найдёт на прилавке Книгу провизора. В ней будет вырван ещё один лист — тот, на котором стояла ваша подпись.',
+      ],
+    },
+    potato: {
+      status: 'ОТВАЖНАЯ КАРТОШКА',
+      title: 'ЖИЗНЬ В МУНДИРЕ',
+      text: [
+        'Картошка, которую мама завернула в фольгу — буквально «в мундире» — оказалась сильнее страха. Вы подсунули её сущности вместо сердца, и она схватила тепло в фольге.',
+        'Когда ОНА откусила и поняла обман — вернулась за вами с таким воем, что погасла лампа. Но ставни были закрыты. Тридцать секунд ударов, скрежета по железу и войа… и вдруг стало тихо.',
+        heartKeptInFridge
+          ? 'Сущность не вернулась никогда. А настоящее человеческое сердце Х-01 осталось целым и невредимым в холодильнике (−4°C) — до утренней бригады. За ночь с туманом и картошкой — +100 к карме.'
+          : 'Она исчезла в тумане и больше не вернётся никогда. Вы дошли до рассвета настоящими часами — живая жизнь, спасённая «жизнью в мундире». Награда уже в карме: +100.',
+      ],
+    },
+    taken: {
+      status: 'ОБМАН НЕ УДАЛСЯ',
+      title: 'ОНА ЗАБРАЛА ТЕБЯ',
+      text: [
+        'Вы выдали сущности печёную картошку. Она схватила свёрток в фольге, унеслась в туман — и поняла обман. Она вернулась второй раз уже не за сердцем. За вами.',
+        'Вариант выжить был один — закрыть ставни и не открывать их 30 секунд. Но сталь поднялась вверх (или не успела сомкнуться), и холодный туман шагнул через подоконник.',
+        'Утром на крыльце найдут только смятый пустой кусок фольги. Внутри пахло вашим ужином — и ничем больше.',
+      ],
+    },
+  }[id];
+
+  return (
+    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-abyss px-3 py-8">
+      <Backdrop tint={id === 'potato'
+        ? 'linear-gradient(180deg, rgba(120,75,20,.45), rgba(10,24,18,.82) 60%, rgba(5,8,6,.92))'
+        : dark
+          ? 'linear-gradient(180deg, rgba(40,2,10,.82), rgba(4,4,6,.93))'
+          : 'linear-gradient(180deg, rgba(190,120,60,.5), rgba(20,30,40,.82) 55%, rgba(6,8,10,.9))'}
+      >
+        {(id === 'deception' || id === 'refused' || id === 'karma' || id === 'taken') && (
+          <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center">
+            <EntitySvg className="anim-rise h-[62vh] w-auto opacity-90" />
+          </div>
+        )}
+      </Backdrop>
+
+      <div className="anim-fadeUp pxframe relative z-10 w-full max-w-2xl bg-abyss/95 p-4 sm:p-6" style={{ animationDelay: dark ? '1s' : '.2s' }}>
+        <div className={`inline-block border-2 px-2.5 py-2 font-display text-[10px] leading-none ${id === 'potato' ? 'border-amber bg-[#2a2008] text-amber' : dark ? 'border-blood text-blood' : 'border-mint text-mint'}`}>{content.status}</div>
+        <div className="mt-3 flex items-center justify-between gap-4">
+          <h1 className={`font-display text-[18px] leading-[1.45] sm:text-[26px] ${id === 'potato' ? 'text-amber led-glow' : dark ? 'text-blood led-red' : 'text-mint led-glow'}`}>{content.title}</h1>
+          {id === 'potato' && (
+            <div className="shrink-0 border-2 border-amber bg-[#1d1506] px-2 py-1">
+              <PotatoFoilSvg className="h-16 w-24" />
+            </div>
+          )}
+        </div>
+        <div className="mt-3 space-y-2.5">
+          {content.text.map((p, i) => <p key={i} className="text-[16px] leading-snug text-bone">{p}</p>)}
+        </div>
+
+        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <div className={`border-2 p-2 text-center ${dark ? 'border-blood/60' : id === 'potato' ? 'border-amber' : 'border-mint'}`}>
+            <div className="font-display text-[8px] leading-[1.6] text-fog">КАРМА</div>
+            <div className={`font-display text-[24px] leading-[1.4] ${dark ? 'text-blood' : 'text-mint'}`}>{s.karma}</div>
+            <div className="text-[15px] leading-tight text-amber">
+              {id === 'dawn' ? `ранг ${rank.rank} · ${rank.title}` : id === 'potato' ? 'бонус +100 получен!' : `предел ${s.karmaFloor}`}
+            </div>
+          </div>
+          <Stat label="ВЕРНО ОТПУЩЕНО" value={s.served} />
+          <Stat label="ПОДДЕЛОК РАСКРЫТО" value={s.fakesCaught} />
+          <Stat label="ОШИБОК" value={s.fakesMissed + s.wrongRejections + s.missed} bad />
+        </div>
+        <div className="mt-2.5 text-[16px] leading-snug text-fog">
+          Смена: {d.label} · посетителей принято: {s.arrived} · выдано по подделкам: {s.fakesMissed} · отказов по подлинным: {s.wrongRejections} · не дождались: {s.missed}
+          {id === 'dawn' && s.heartBonus ? ' · сердце доставлено: +25' : ''}
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-2.5">
+          <button onClick={() => { audio.ensure(); audio.startMusic(); audio.click(); dispatch({ type: 'RESTART' }); }} className="pxbtn flex-1 border-mint bg-[#12240f] px-4 py-2.5 font-display text-[8px] leading-none text-mint">
+            НОВАЯ СМЕНА
+          </button>
+          <button onClick={() => { audio.click(); dispatch({ type: 'MENU' }); }} className="pxbtn border-vein bg-moss px-4 py-2.5 font-display text-[8px] leading-none text-fog">
+            СЛОЖНОСТЬ
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Stat({ label, value, bad }: { label: string; value: number; bad?: boolean }) {
+  return (
+    <div className="border-2 border-vein p-2 text-center">
+      <div className="font-display text-[8px] leading-[1.6] text-fog">{label}</div>
+      <div className={`font-display text-[16px] leading-[1.6] ${bad && value > 0 ? 'text-amber' : 'text-bone'}`}>{value}</div>
+    </div>
+  );
+}
+
+/* ============================ РАЗБОР ОШИБКИ: КРАСНЫЙ КРУЖОК ============================ */
+export function MistakeModal({ state: s, dispatch }: { state: GameState; dispatch: Dispatch<Action> }) {
+  const m = s.mistakeReveal;
+  if (!m || s.phase !== 'shift') return null;
+  const close = () => { audio.click(); dispatch({ type: 'DISMISS_MISTAKE' }); };
+  const fatal = s.karma <= s.karmaFloor;
+  return (
+    <div className="fixed inset-0 z-[96] flex items-start justify-center overflow-y-auto bg-[#0a0204]/90 p-2 sm:p-4">
+      <div key={m.id} className="anim-fadeUp my-auto w-full max-w-xl border-4 border-blood bg-[#14060a] p-3 pxshadow sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="font-display text-[8px] leading-[1.6] text-blood led-red">ОШИБКА: {m.verdictTitle}</div>
+          <span className="border-2 border-blood px-1.5 py-1 font-display text-[8px] leading-none text-blood">{m.delta} КАРМЫ</span>
+        </div>
+        <div className="mt-1 text-[16px] leading-snug text-bone/85">
+          Рецепт посетителя «{m.customerName}». Место ошибки обведено красным. Время смены остановлено.
+        </div>
+        <div className="mt-4 px-1">
+          <Prescription rx={m.rx} highlightZone={m.circleZone} />
+        </div>
+        <div className="mt-4 border-l-4 border-blood bg-[#2a080e] px-3 py-2 text-[16px] leading-snug text-bone">{m.explanation}</div>
+        {fatal && <div className="anim-blink mt-2 font-display text-[8px] leading-[1.6] text-blood">КАРМА {s.karma} · ПРЕДЕЛ {s.karmaFloor} ДОСТИГНУТ</div>}
+        <button onClick={close} className="pxbtn mt-3 w-full border-bone bg-moss px-3 py-2.5 font-display text-[8px] leading-none text-bone">
+          ПОНЯТНО — ВЕРНУТЬСЯ К ОКНУ [ENTER]
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ============================ ПАУЗА ============================ */
+export function PauseOverlay({ state: s, dispatch }: { state: GameState; dispatch: Dispatch<Action> }) {
+  if (!s.paused || s.phase !== 'shift') return null;
+  return (
+    <div className="dither-dark fixed inset-0 z-[97] flex items-center justify-center bg-abyss/90 p-3">
+      <div className="pxframe w-full max-w-md bg-pine p-5 text-center">
+        <div className="font-display text-[16px] leading-[1.5] text-mint led-glow">ПАУЗА</div>
+        <div className="mt-2 text-[16px] leading-snug text-fog">
+          {DIFFICULTIES[s.difficulty].label}. На часах {clockAt(s.elapsed, s.shiftSeconds)}, до рассвета ещё {fmtReal(s.shiftSeconds - s.elapsed)}.
+          Смена сохранена — вкладку можно закрыть и вернуться позже.
+        </div>
+        <div className="mt-4 space-y-2.5">
+          <button onClick={() => { audio.ensure(); audio.startMusic(); dispatch({ type: 'SET_PAUSE', value: false }); }} className="pxbtn w-full border-mint bg-[#12240f] px-3 py-2.5 font-display text-[8px] leading-none text-mint">
+            ПРОДОЛЖИТЬ СМЕНУ [P]
+          </button>
+          <button onClick={() => dispatch({ type: 'RESTART' })} className="pxbtn w-full border-vein bg-moss px-3 py-2.5 font-display text-[8px] leading-none text-fog">НАЧАТЬ СМЕНУ ЗАНОВО</button>
+          <button onClick={() => dispatch({ type: 'MENU' })} className="pxbtn w-full border-vein bg-moss px-3 py-2.5 font-display text-[8px] leading-none text-fog">ВЫЙТИ К ВЫБОРУ СЛОЖНОСТИ</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================ ОТЛАДОЧНАЯ ГАЛЕРЕЯ (#gallery) ============================ */
+export function DebugGallery() {
+  const list = useMemo(() => {
+    const r = mulberry32(20241113);
+    const used = new Set<string>();
+    return Array.from({ length: 36 }, () => genVisitorBase(r, used));
+  }, []);
+  return (
+    <div className="min-h-dvh bg-[#1a1420] p-3">
+      <div className="grid grid-cols-9 gap-2">
+        {list.map((v, i) => (
+          <div key={i} className="bg-[#221a2c] p-1 text-center">
+            <PortraitSvg look={v.look} className="w-full" />
+            <div className="truncate text-[8px] text-bone">{v.name}</div>
+          </div>
+        ))}
+      </div>
+      <div id="fonttest" className="mt-3 space-y-1 bg-[#0d120f] p-3 text-bone">
+        {([['Tiny5', 16], ['Tiny5', 24], ['Press Start 2P', 8], ['Press Start 2P', 16]] as [string, number][]).map(([f, sz]) => (
+          <div key={f + sz} style={{ fontFamily: `'${f}'`, fontSize: sz, lineHeight: 1.3 }}>{f} {sz}: Корвалол, капли 25 мл · 12 фл. по 150 капель · +5 −10 −50 · 05:59 · №2495 · 8 3 6 5 S B · Ёжик щиплет</div>
+        ))}
+      </div>
+      <div className="paper-px mt-3 flex flex-wrap items-end gap-4 p-3">
+        {DOCTOR_LIST.map(d => (
+          <div key={d} className="flex items-end gap-2">
+            <PixelSig doctorId={d} /><PixelSig doctorId={d} variant="scrawl" /><DoctorStamp doctorId={d} />
+          </div>
+        ))}
+        <PixelSig doctorId="gromov" variant="mirror" />
+        <DoctorStamp doctorId="korneev" shape="square" /><DoctorStamp doctorId="korneev" shape="none" />
+        <RxStamp kind="recipe_tri" /><RxStamp kind="spravka_tri" /><RxStamp kind="spravka_rect" /><RxStamp kind="none" />
+        <EntitySvg className="h-44 bg-[#3a3040]" />
+        <AnatomicalHeartSvg className="h-36 w-32 bg-[#3a3040]" />
+        <svg viewBox="0 0 36 32" className="h-40 w-44 bg-[#4a3222]" shapeRendering="crispEdges"><CounterHeartG /></svg>
+        <PotatoFoilSvg className="h-24 w-36 bg-[#2a221c]" />
+      </div>
+    </div>
+  );
+}
