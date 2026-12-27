@@ -1,0 +1,8 @@
+{
+  "appId": "com.messacrit.pharmacy24",
+  "appName": "Аптека 24",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}
