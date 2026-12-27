@@ -1,5 +1,5 @@
 import { useEffect, useState, type Dispatch } from 'react';
-import { LARISA_PS, LARISA_RULES } from '../game/data';
+import { LARISA_RULES } from '../game/data';
 import { MEDICATIONS } from '../game/prescriptions';
 import { audio } from '../game/audio';
 import type { Action, GameState } from '../game/useGame';
@@ -226,7 +226,6 @@ export function Panel({
                   </li>
                 ))}
               </ul>
-              <p className="mt-2.5 border-t-2 border-dashed border-amber/40 pt-2 text-[15px] leading-tight text-amber/90">{LARISA_PS}</p>
           </div>
           <div className="mt-3">
             <div className="font-display text-[8px] leading-[1.6] text-fog">ЖУРНАЛ СМЕНЫ</div>
