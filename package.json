@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "dist:win": "npm run build && electron-builder --win nsis"
+    "dist:win": "npm run build && electron-builder --win nsis --publish never"
   },
   "dependencies": {
     "clsx": "2.1.1",
@@ -32,23 +32,10 @@
   "build": {
     "appId": "com.messacrit.pharmacy24",
     "productName": "Аптека 24",
-    "directories": {
-      "output": "release"
-    },
-    "files": [
-      "dist/**/*",
-      "electron-main.cjs",
-      "package.json"
-    ],
+    "directories": { "output": "release" },
+    "files": ["dist/**/*", "electron-main.cjs", "package.json"],
     "win": {
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        }
-      ],
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
       "artifactName": "Apteka-24-Setup-${version}.${ext}"
     },
     "nsis": {
@@ -58,9 +45,7 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Аптека 24",
-      "installerLanguages": [
-        "ru_RU"
-      ],
+      "installerLanguages": ["ru_RU"],
       "language": "1049"
     }
   }
