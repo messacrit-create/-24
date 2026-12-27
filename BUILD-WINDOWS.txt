@@ -1,0 +1,17 @@
+АПТЕКА №24 — сборка Windows 11
+
+В проект добавлена оболочка Electron и конфигурация NSIS-установщика.
+Целевая платформа: Windows 10/11 x64.
+Установщик: Apteka-24-Setup-1.0.0.exe
+
+Сборка в GitHub Actions:
+1. Загрузите содержимое этого архива в отдельный GitHub-репозиторий.
+2. Откройте Actions → Build Windows installer → Run workflow.
+3. После завершения откройте страницу запуска и скачайте artifact
+   Apteka-24-Windows-x64-Installer. Внутри будет .exe.
+
+Локальная сборка на Windows с Node.js 22:
+  npm install
+  npm run dist:win
+
+Результат появится в папке release.
