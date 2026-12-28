@@ -33,7 +33,8 @@ export interface PixelLook {
 
 export interface VisitorDef {
   id: string;
-  kind: 'customer' | 'courier' | 'recipient';
+  kind: 'customer' | 'courier' | 'recipient' | 'elder';
+  banditItem?: 'chalk' | 'metalDust' | 'knife';
   arch: string;
   name: string;
   tag: string;
@@ -441,6 +442,23 @@ export function makeCourier(at: number): VisitorDef {
   };
 }
 
+export function makeElder(at: number): VisitorDef {
+  const b = genVisitorBase(Math.random, new Set<string>());
+  const woman = b.look.sex === 'f';
+  const look: PixelLook = {
+    ...b.look, age: 'old', hair: woman ? 'bun' : 'bald', hat: woman ? 'platok' : 'none',
+    clothes: woman ? 'shawl' : 'coat', eyes: 'tired', brows: 'sad', mouth: 'frown',
+    facial: woman ? 'none' : 'bigbeard', extras: ['wrinkles'],
+  };
+  return {
+    id: 'elder', kind: 'elder', arch: 'elder',
+    name: woman ? 'Зинаида Петровна' : 'Андрей Петрович',
+    tag: woman ? 'пожилая женщина в потёртом платке, без рецепта' : 'пожилой мужчина в старом пальто, без рецепта',
+    look,
+    lines: ['Сынок… простите, вы теперь вместо Ларисы? А где она? Я к ней приходила много лет. Мне рецепт не нужен… только спросить.', 'Она оставила кое-что для того, кто однажды решится открыть дверь. Выслушайте меня и не показывайте это письмо чужим.'],
+    thanks: '', angry: '', smug: '', caught: '', patience: 99999, at,
+  };
+}
 export function makeRecipient(at: number): VisitorDef {
   return {
     id: 'recipient', kind: 'recipient', arch: 'recipient',
