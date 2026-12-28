@@ -9,6 +9,7 @@ import { DebugGallery, Ending, Intro, Menu, MistakeModal, PauseOverlay } from '.
 import { ReferenceBookModal } from './components/ReferenceBookModal';
 import { NewspaperModal } from './components/NewspaperModal';
 import { RadioModal } from './components/RadioModal';
+import { RepairPhoneModal } from './components/RepairPhoneModal';
 import { AnatomicalHeartSvg } from './components/ItemSprites';
 import { Rects, type R } from './components/Portrait';
 
@@ -188,13 +189,13 @@ export default function App() {
           </svg>
           <div>
             <div className="font-display text-[8px] leading-[1.5] text-bone">АПТЕКА №24</div>
-            <div className="font-display text-[8px] leading-[1.5] text-mintdim">{d.label.toUpperCase()}</div>
+            <div className="font-display text-[8px] leading-[1.5] text-mintdim">{s.endlessMode ? 'РЕЖИМ БЕЗ ОГРАНИЧЕНИЯ ВРЕМЕНИ' : d.label.toUpperCase()}</div>
           </div>
         </div>
 
         <div className="flex items-center gap-2.5">
           <div className={`font-display text-[16px] leading-none sm:text-[24px] ${s.timeFrozen ? 'text-blood led-red' : 'text-mint led-glow'}`}>
-            {clockAt(s.elapsed, s.shiftSeconds)}
+            {s.endlessMode ? 'БЕСКОНЕЧНАЯ СМЕНА' : clockAt(s.elapsed, s.shiftSeconds)}
           </div>
           <div className="hidden w-28 sm:block">
             <div className="h-2 border-2 border-black bg-moss">
@@ -266,6 +267,7 @@ export default function App() {
 
       <ReferenceBookModal state={s} dispatch={dispatch} />
       <NewspaperModal state={s} dispatch={dispatch} />
+      <RepairPhoneModal state={s} dispatch={dispatch} />
       <MistakeModal state={s} dispatch={dispatch} />
       <PauseOverlay state={s} dispatch={dispatch} />
       <RadioModal
