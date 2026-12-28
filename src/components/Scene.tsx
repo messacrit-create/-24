@@ -8,7 +8,7 @@ import { TRACKS } from '../game/music';
 
 interface Props {
   state: GameState; dispatch: Dispatch<Action>;
-  musicOn: boolean; onToggleMusic: () => void; onOpenRadio: () => void; trackIdx: number;
+  musicOn: boolean; onToggleMusic: () => void; onOpenRadio: () => void; onOpenInventory: () => void; trackIdx: number;
 }
 
 /* Родное разрешение сцены — 240×160 пикселей. Все спрайты лежат на этой же сетке. */
@@ -309,14 +309,6 @@ export function Scene({ state: s, dispatch, musicOn, onOpenRadio, trackIdx }: Pr
           <Rects rs={BOOK} />
         </Sprite>
 
-        <Sprite x={61} y={139} w={27} h={15} onClick={() => { audio.bookFlip(); dispatch({ type: 'OPEN_PATHOLOGY_BOOK' }); }} label="Чёрная книга патологоанатома" hover="ЧЁРНАЯ КНИГА · СПЕТАН КОРОЛЕВ" tone="text-blood">
-          <rect x="1" y="1" width="25" height="13" fill="#050506" stroke="#8c1826" strokeWidth="1" />
-          <path d="M3 2 L3 13 M24 2 L24 13" stroke="#3b1118" strokeWidth="1" />
-          <polygon points="13.5,2.7 16.7,10.8 7.8,5.8 19.2,5.8 10.3,10.8" fill="none" stroke="#d51d35" strokeWidth="1" />
-          <circle cx="13.5" cy="6.8" r="4.8" fill="none" stroke="#a81229" strokeWidth=".7" />
-          <path d="M5 12 L22 12" stroke="#5d1820" strokeWidth=".7" />
-        </Sprite>
-
         <Sprite x={104} y={123} w={30} h={13} onClick={() => { audio.newspaperRustle(); dispatch({ type: 'OPEN_NEWSPAPER' }); }} label="Газета Вечерний вестник" hover="ГАЗЕТА «ВЕЧЕРНИЙ ВЕСТНИК»" tone="text-bone">
           <Rects rs={NEWS} />
           {!s.newspaperRead && <g className="anim-blink"><rect x="26" y="-2" width="5" height="5" fill="#f0b428" /><rect x="28" y="-1" width="1" height="2" fill="#141008" /><rect x="28" y="2" width="1" height="1" fill="#141008" /></g>}
@@ -331,11 +323,17 @@ export function Scene({ state: s, dispatch, musicOn, onOpenRadio, trackIdx }: Pr
         )}
 
         <Sprite
-          x={148} y={119} w={20} h={14} label="Ужин" hover="УЖИН: ПЕЧЁНАЯ КАРТОШКА" tone="text-amber"
-          onClick={() => { audio.paper(); setHint(potatoUsed ? 'Фольга пуста. Вы знаете, куда ушла картошка…' : 'Ваш ужин: печёная картошка в фольге. Ещё тёплая. Мама бы гордилась.'); }}
+          x={145} y={137} w={27} h={21} onClick={() => { audio.paper(); onOpenInventory(); }}
+          label="Рюкзак Даниила" hover="РЮКЗАК · ИНВЕНТАРЬ" tone="text-amber" z="z-35"
         >
-          <Rects rs={potatoUsed ? DINNER_USED : DINNER} />
-          {!potatoUsed && <g className="frame-a"><rect x="8" y="0" width="1" height="2" fill="rgba(220,220,220,.5)" /><rect x="12" y="-1" width="1" height="2" fill="rgba(220,220,220,.4)" /></g>}
+          <path d="M8 3 Q8 0 13 0 L17 0 Q22 0 22 4 L24 7 L26 18 Q26 20 23 20 L4 20 Q1 20 2 17 L4 7 Z" fill="#292b26" stroke="#090b09" strokeWidth="1.5" />
+          <path d="M8 4 Q8 2 13 2 L17 2 Q21 2 21 5 L20 8 L9 8 Z" fill="#44483c" stroke="#10120f" />
+          <path d="M5 9 L22 9 L23 17 L4 17 Z" fill="#394234" stroke="#171b15" />
+          <path d="M10 9 L10 16 M18 9 L18 16" stroke="#74745a" strokeWidth="1" />
+          <path d="M9 12 L18 12 L18 16 L9 16 Z" fill="#252a20" stroke="#8c8060" />
+          <path d="M12 12 L15 12 L15 14 L12 14 Z" fill="#b58a4c" />
+          <path d="M6 4 Q3 8 4 14 M21 4 Q24 8 23 14" fill="none" stroke="#696b58" strokeWidth="1.5" />
+          <path d="M12 1 L15 1" stroke="#b09b70" strokeWidth="1" />
         </Sprite>
 
         <Sprite
