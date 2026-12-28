@@ -194,7 +194,7 @@ function shutterHit(s: GameState): GameState {
     const broken: GameState = {
       ...s, shuttersDamage: 2, shuttersOpen: false, siren: 'breach',
       phase: 'ending', ending: 'taken', current: null, siegeLeft: 0,
-      bookOpen: false, newspaperOpen: false, repairPhoneOpen: false,
+      bookOpen: false, newspaperOpen: false, pathologyBookOpen: false, repairPhoneOpen: false,
     };
     return log(broken, 'Сущность вернулась. Повреждённые ставни не выдержали второго удара — металл разорвало, и она ворвалась внутрь.', 'danger');
   }
