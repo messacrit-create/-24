@@ -96,7 +96,7 @@ jobs:
           p.write_text(s2)
           PY
 
-      - name: Set Android app version to 1.01
+      - name: Set Android app version to 1.1.0
         run: |
           python3 - <<'PY'
           from pathlib import Path
