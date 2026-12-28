@@ -87,13 +87,13 @@ jobs:
           print("Android launcher icons generated from build/icon.ico")
           PY
 
-      - name: Set Android minimum version to 13
+      - name: Set Android minimum version to 12
         run: |
           python3 - <<'PY'
           from pathlib import Path
           p = Path("android/variables.gradle")
           s = p.read_text()
-          s2 = s.replace("minSdkVersion = 23", "minSdkVersion = 33")
+          s2 = s.replace("minSdkVersion = 23", "minSdkVersion = 31")
           if s2 == s:
               raise SystemExit("Could not find Capacitor minSdkVersion setting")
           p.write_text(s2)
@@ -123,7 +123,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Apteka-24-Night-Shift-1.1.1-Android-13-plus
+          name: Apteka-24-Night-Shift-1.1.1-Android-12-plus
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
