@@ -1,11 +1,17 @@
 import type { GameState } from '../game/useGame';
 import { PotatoFoilSvg } from './ItemSprites';
 
-export function InventoryModal({ open, onClose, onReadBook, state }: {
-  open: boolean; onClose: () => void; onReadBook: () => void; state: GameState;
+export function InventoryModal({ open, onClose, onReadBook, onStartRitual, state }: {
+  open: boolean; onClose: () => void; onReadBook: () => void; onStartRitual: () => void; state: GameState;
 }) {
   if (!open) return null;
   const potatoStillThere = !state.dinnerGiven;
+  const ritualReady = state.ritualLetter && state.ritualItems.length === 3;
+  const ritualItems = [
+    { id: 'chalk', title: 'Белый мел', note: 'Для внешнего круга пентаграммы.' },
+    { id: 'metalDust', title: 'Металлическая пыль', note: 'Для замкнутой линии между знаками.' },
+    { id: 'knife', title: 'Особый нож', note: 'Старая рукоять, холодное лезвие.' },
+  ] as const;
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/90 p-3" onClick={onClose}>
       <section className="w-full max-w-xl border-4 border-[#62513a] bg-[#171914] p-4 shadow-[0_0_35px_rgba(0,0,0,.8)]" onClick={e => e.stopPropagation()}>
@@ -40,6 +46,36 @@ export function InventoryModal({ open, onClose, onReadBook, state }: {
             </div>
           </div>
         </div>
+        <div className="mt-3 grid gap-2 sm:grid-cols-3">
+          {ritualItems.map(item => {
+            const found = state.ritualItems.includes(item.id);
+            return (
+              <div key={item.id} className={found ? "border-2 border-[#a5162e] bg-[#241014] p-3" : "border-2 border-[#514632] bg-[#10120f] p-3 opacity-60"}>
+                <div className="font-display text-[9px] text-[#e34b5d]">{found ? "НАЙДЕНО" : "НЕТ В РЮКЗАКЕ"}</div>
+                <div className="mt-1 text-sm font-semibold text-[#e7d8c6]">{item.title}</div>
+                <div className="mt-1 text-xs text-[#a99c91]">{item.note}</div>
+              </div>
+            );
+          })}
+        </div>
+        {state.ritualLetter ? (
+          <div className="mt-3 border-2 border-[#a5162e] bg-[#09080a] p-3 text-sm leading-relaxed text-[#e7d8c6]">
+            <div className="font-display text-[9px] tracking-widest text-[#e34b5d]">ПИСЬМО ЛАРИСЫ · РИТУАЛ ДВЕРИ</div>
+            <p className="mt-2">«Если ты читаешь это, значит, сердце уже принесли, а старуха всё-таки нашла тебя. В книге Степана Королева описано не выдуманное чудовище, а то, что стоит по ту сторону.</p>
+            <p className="mt-2">На столе начерти мелом пятиконечную звезду в круге. Проведи металлической пылью вторую линию, чтобы замкнуть знак. Особый нож нужен лишь для одной капли крови на середине звезды — так дверь узнает живого человека.</p>
+            <p className="mt-2">Не произноси имён. Когда окно станет дверью, не смотри им в глаза. Они придут за тем, кто начертил знак. Я не смогла остановить их. Лариса».</p>
+          </div>
+        ) : (
+          <div className="mt-3 border border-[#514632] bg-[#10120f] p-3 text-sm text-[#9f9a86]">
+            Письма Ларисы пока нет. После доставки сердца загляните к пожилому посетителю у окна.
+          </div>
+        )}
+        {ritualReady && (
+          <button onClick={onStartRitual} className="pxbtn mt-3 w-full border-2 border-[#df334c] bg-[#2a080e] px-4 py-3 text-left text-[#ff7180]">
+            <span className="block font-display text-[10px]">НАЧЕРТИТЬ ПЕНТАГРАММУ НА СТОЛЕ</span>
+            <span className="mt-1 block text-sm">Все три предмета и письмо собраны. Открыть дверь в иной мир.</span>
+          </button>
+        )}
         <div className="mt-4 border-t border-[#514632] pt-3 text-xs leading-relaxed text-[#918a79]">
           {potatoStillThere ? 'Когда Сущность появится, картошку можно предложить ей вместо сердца в панели смены.' : 'Книга остаётся с вами, даже если ужин уже отдан.'}
         </div>
