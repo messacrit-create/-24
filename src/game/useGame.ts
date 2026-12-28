@@ -349,8 +349,8 @@ export function reducer(s: GameState, a: Action): GameState {
     case 'ANSWER_ELDER': {
       if (!s.current || s.visitors[s.current.id]?.kind !== 'elder' || s.current.leavingUntil || s.ritualLetter) return s;
       let n: GameState = { ...s, ritualLetter: true };
-      n = toast(n, 'ПИСЬМО В РЮКЗАКЕ', 'good', 'Пожилая посетительница передала конверт Ларисы.');
-      n = log(n, 'Вы сказали, что Лариса уволилась. Старуха долго причитала, затем вложила вам в руку запечатанный конверт. Письмо автоматически убрано в рюкзак.', 'info');
+      n = toast(n, 'ПИСЬМО В РЮКЗАКЕ', 'good', 'Пожилой посетитель передал конверт Ларисы.');
+      n = log(n, 'Вы сказали, что Лариса уволилась. Пожилой посетитель тяжело вздохнул, долго причитал, затем вложил вам в руку запечатанный конверт. Письмо автоматически убрано в рюкзак.', 'info');
       return resolveCurrent(n, '«Господи, значит, и до неё добрались… Возьми. Лариса велела передать это тому, кто останется после сердца. Не открывай дверь, пока не будешь готов».', 5);
     }
 
@@ -581,11 +581,12 @@ export function reducer(s: GameState, a: Action): GameState {
 
       // ---- сирена: в случайный момент, строго по скрытым часам ----
       let t = n.elapsed;
-      if (n.endlessMode && t >= D && n.siren === 'off' && !n.current && n.revengeLeft <= 0 && !n.revengeMode) {
+      if (n.endlessMode && t >= D && n.siren === 'off' && !n.current && n.revengeLeft <= 0 && !n.revengeMode && !n.elderPending) {
         const plan = buildShift(DIFFICULTIES.d8h, { torn: n.tornMedId, names: n.prevNames });
-        n = { ...n, elapsed: 0, timeFrozen: false, visitors: plan.visitors, queue: plan.queue, queueIdx: 0,
+        n = { ...n, elapsed: 0, timeFrozen: false, visitors: { ...plan.visitors, elder: makeElder(0) }, queue: plan.queue, queueIdx: 0,
           shiftRxs: plan.shiftRxs, courierAt: plan.courierAt, courierDone: false, recipientAt: plan.recipientAt,
           recipientDone: false, sirenTimes: plan.sirenTimes, sirenIdx: 0, waitingHint: false,
+          elderPending: false, ritualLetter: false, ritualItems: [],
           tornMedId: plan.tornMedId, lastTorn: plan.tornMedId, prevNames: plan.names };
         t = 0;
       }
