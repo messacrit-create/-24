@@ -429,6 +429,7 @@ export function reducer(s: GameState, a: Action): GameState {
     }
     case 'OPEN_REPAIR_PHONE':
       if (s.phase !== 'shift' || s.phone === 'ringing') return s;
+      if (s.siren !== 'off') return toast(s, 'ЛИНИЯ ЗАНЯТА', 'danger', 'Во время тревоги ремонтную бригаду не вызвать.');
       return { ...s, repairPhoneOpen: true, repairDigits: '' };
     case 'CLOSE_REPAIR_PHONE':
       return { ...s, repairPhoneOpen: false, repairDigits: '' };
@@ -557,7 +558,7 @@ export function reducer(s: GameState, a: Action): GameState {
         }
         n = {
           ...n, sirenIdx: n.sirenIdx + 1, entityVisits: n.entityVisits + 1, siren: 'warning', warningLeft: n.warningSeconds,
-          phone: 'idle', phoneDone: false, bookOpen: false, newspaperOpen: false,
+          phone: 'idle', phoneDone: false, bookOpen: false, newspaperOpen: false, repairPhoneOpen: false, repairDigits: '',
         };
         if (n.current) {
           const v = n.visitors[n.current.id];
