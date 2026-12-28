@@ -193,7 +193,7 @@ export const TRACKS: TrackDef[] = [
     color: '#e8c84a', bpm: 77, totalSteps: 256, cycles: 1,
     prog: P5, melody: M5, leadTone: 'synth', bassStyle: 'eighth',
     arpFromBar: 0, arpEvery: 1, kick: [0, 8], snare: [4, 12], hat: true, padVol: 0.048,
-  },,
+  },
   {
     id: 'morg13', title: 'Морг №13', artist: 'Санитар тишины', style: 'индустриальный дарк-эмбиент',
     desc: 'Низкий пульс холодильных камер, редкие металлические ноты и холодный гул.',
