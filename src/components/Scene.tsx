@@ -189,6 +189,7 @@ export function Scene({ state: s, dispatch, musicOn, onOpenRadio, onOpenInventor
     return () => clearTimeout(t);
   }, [hint]);
 
+  const ritualCutscene = s.ritualStartedAt !== null;
   const breach = s.siren === 'breach';
   const flicker = s.siren === 'siege' || breach;
   const glitch = s.glitchUntil > s.now || breach;
@@ -265,6 +266,28 @@ export function Scene({ state: s, dispatch, musicOn, onOpenRadio, onOpenInventor
             </svg>
           </div>
         </div>
+
+        {ritualCutscene && (
+          <>
+            <div className="pointer-events-none absolute inset-0 z-[38] bg-[#08030b]/65 ritual-room-dark" />
+            <svg className="pointer-events-none absolute z-[42] overflow-visible" viewBox="0 0 100 78" style={{ left: px(70), top: py(22), width: px(100), height: py(78) }} aria-hidden>
+              <defs><radialGradient id="ritualVoid"><stop offset="0" stopColor="#030207"/><stop offset=".58" stopColor="#17000e"/><stop offset="1" stopColor="#9b102d"/></radialGradient></defs>
+              <ellipse cx="50" cy="39" rx="31" ry="33" fill="#09040d" stroke="#8e102a" strokeWidth="3" className="ritual-window-ring" />
+              <ellipse cx="50" cy="39" rx="24" ry="29" fill="url(#ritualVoid)" stroke="#ef294d" strokeWidth="1.5" />
+              <path d="M24 39 Q35 5 50 9 Q67 10 77 39 Q64 70 50 69 Q35 68 24 39Z" fill="none" stroke="#ff526d" strokeWidth="1" className="ritual-portal-light" />
+              <g className="ritual-entity-emerge"><svg x="36" y="14" width="29" height="57" viewBox="0 0 72 88"><EntityG /></svg></g>
+              <g className="ritual-entity-side ritual-entity-side-a"><svg x="18" y="25" width="22" height="48" viewBox="0 0 72 88"><EntityG /></svg></g>
+              <g className="ritual-entity-side ritual-entity-side-b"><svg x="60" y="22" width="24" height="51" viewBox="0 0 72 88"><EntityG /></svg></g>
+            </svg>
+            <svg className="pointer-events-none absolute z-[43] overflow-visible ritual-pentagram" viewBox="0 0 64 38" style={{ left: px(82), top: py(99), width: px(58), height: py(36) }} aria-label="Пентаграмма начертана на столе">
+              <ellipse cx="32" cy="19" rx="28" ry="16" fill="rgba(5,2,4,.45)" stroke="#d8c9a0" strokeWidth="1.5" />
+              <path d="M32 3 L39 15 L53 15 L42 23 L46 35 L32 27 L18 35 L22 23 L11 15 L25 15 Z" fill="rgba(160,0,20,.24)" stroke="#ed203f" strokeWidth="2" strokeLinejoin="round" />
+              <circle cx="32" cy="19" r="2" fill="#ffccd0" className="ritual-blood-drop" />
+              <path d="M32 2 L32 0 M5 19 L2 19 M59 19 L62 19" stroke="#f0d7b1" strokeWidth="1" />
+            </svg>
+            <div className="pointer-events-none absolute bottom-[5%] left-1/2 z-[48] -translate-x-1/2 border-2 border-[#a5162e] bg-black/90 px-3 py-2 text-center font-display text-[8px] tracking-[.2em] text-[#ff647c] ritual-caption">НЕ ПРОИЗНОСИ ИХ ИМЁН</div>
+          </>
+        )}
 
         <Deco x={22} y={25} w={20} h={26}><Rects rs={POSTER} /></Deco>
         <WallClock elapsed={s.elapsed} total={s.shiftSeconds} frozen={s.timeFrozen} />
