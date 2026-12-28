@@ -11,6 +11,7 @@ import { NewspaperModal } from './components/NewspaperModal';
 import { RadioModal } from './components/RadioModal';
 import { RepairPhoneModal } from './components/RepairPhoneModal';
 import { PathologyBookModal } from './components/PathologyBookModal';
+import { InventoryModal } from './components/InventoryModal';
 import { AnatomicalHeartSvg } from './components/ItemSprites';
 import { Rects, type R } from './components/Portrait';
 
@@ -36,6 +37,7 @@ export default function App() {
   const [trackIdx, setTrackIdx] = useState(0);
   const [autoNext, setAutoNext] = useState(true);
   const [radioOpen, setRadioOpen] = useState(false);
+  const [inventoryOpen, setInventoryOpen] = useState(false);
   const gallery = typeof window !== 'undefined' && window.location.hash.includes('gallery');
 
   useEffect(() => { audio.setMuted(muted); }, [muted]);
@@ -58,6 +60,7 @@ export default function App() {
       }
       if (e.key === 'Escape') {
         if (radioOpen) setRadioOpen(false);
+        else if (inventoryOpen) setInventoryOpen(false);
         else if (s.bookOpen) dispatch({ type: 'CLOSE_BOOK' });
         else if (s.newspaperOpen) dispatch({ type: 'CLOSE_NEWSPAPER' });
         else if (s.pathologyBookOpen) dispatch({ type: 'CLOSE_PATHOLOGY_BOOK' });
@@ -68,7 +71,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [s.phase, s.bookOpen, s.newspaperOpen, s.pathologyBookOpen, s.mistakeReveal, s.paused, radioOpen, dispatch]);
+  }, [s.phase, s.bookOpen, s.newspaperOpen, s.pathologyBookOpen, s.mistakeReveal, s.paused, radioOpen, inventoryOpen, dispatch]);
 
   /* отладочный хук для автотестов: активен только с #debug в адресе */
   const stateRef = useRef(s);
@@ -250,7 +253,7 @@ export default function App() {
             <Scene
               state={s} dispatch={dispatch} musicOn={musicOn && !muted}
               onToggleMusic={() => { audio.ensure(); setMusicOn(m => !m); }}
-              onOpenRadio={() => setRadioOpen(true)} trackIdx={trackIdx}
+              onOpenRadio={() => setRadioOpen(true)} onOpenInventory={() => setInventoryOpen(true)} trackIdx={trackIdx}
             />
           </div>
         </div>
@@ -271,6 +274,7 @@ export default function App() {
       <NewspaperModal state={s} dispatch={dispatch} />
       <RepairPhoneModal state={s} dispatch={dispatch} />
       <PathologyBookModal open={s.pathologyBookOpen} onClose={() => dispatch({ type: 'CLOSE_PATHOLOGY_BOOK' })} />
+      <InventoryModal open={inventoryOpen && s.phase === 'shift'} state={s} onClose={() => setInventoryOpen(false)} onReadBook={() => { setInventoryOpen(false); audio.bookFlip(); dispatch({ type: 'OPEN_PATHOLOGY_BOOK' }); }} />
       <MistakeModal state={s} dispatch={dispatch} />
       <PauseOverlay state={s} dispatch={dispatch} />
       <RadioModal
