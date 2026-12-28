@@ -338,8 +338,9 @@ export function Scene({ state: s, dispatch, musicOn, onOpenRadio, onOpenInventor
         >
           <Rects rs={PHONE} />
         </Sprite>
-        <div className="paper-px absolute z-30 border border-[#54452f] px-1 py-0.5 text-center font-body text-[8px] font-bold leading-tight text-[#352819] shadow-sm" style={{ left: px(177), top: py(135), width: px(30) }}>
-          РЕМОНТНАЯ БРИГАДА<br />02-24-24
+        <div className="paper-px absolute z-30 border-2 border-[#54452f] px-1 py-0.5 text-center text-[#352819] shadow-[2px_2px_0_rgba(0,0,0,.75)]" style={{ left: px(175), top: py(135), width: px(36) }}>
+          <div className="font-display text-[6px] leading-tight tracking-tight">РЕМОНТ</div>
+          <div className="font-display text-[9px] font-bold leading-tight tracking-wider">02-24-24</div>
         </div>
         <Sprite
           x={208} y={122} w={29} h={14} onClick={() => { audio.radioSwitch(); onOpenRadio(); }} label="Приёмник-кассетник" hover="ПРИЁМНИК: ВЫБОР МУЗЫКИ"
