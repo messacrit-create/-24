@@ -26,6 +26,8 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Type-check TypeScript
+        run: npm run typecheck
       - name: Build installer
         run: npm run dist:win
       - name: Upload installer
