@@ -14,7 +14,7 @@ export function InventoryModal({ open, onClose, onReadBook, onStartRitual, state
   ] as const;
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/90 p-3" onClick={onClose}>
-      <section className="w-full max-w-xl border-4 border-[#62513a] bg-[#171914] p-4 shadow-[0_0_35px_rgba(0,0,0,.8)]" onClick={e => e.stopPropagation()}>
+      <section className="max-h-[90vh] w-full max-w-xl overflow-y-auto border-4 border-[#62513a] bg-[#171914] p-4 shadow-[0_0_35px_rgba(0,0,0,.8)]" onClick={e => e.stopPropagation()}>
         <header className="mb-4 flex items-center justify-between border-b-2 border-[#66563b] pb-3">
           <div>
             <div className="font-display text-[10px] tracking-[.25em] text-[#c5a66b]">ЛИЧНЫЕ ВЕЩИ</div>
