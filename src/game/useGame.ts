@@ -6,7 +6,7 @@ import {
 } from './data';
 import { MEDICATIONS, type CircleZone, type GeneratedRx, type MedId } from './prescriptions';
 import { buildShift } from './shift';
-import type { VisitorDef } from './visitors';
+import { makeElder, type VisitorDef } from './visitors';
 
 export interface ActiveCustomer {
   id: string;
@@ -26,6 +26,7 @@ export interface MistakeReveal {
 }
 
 export type BookTab = 'meds' | 'doctors' | 'stamps';
+export type RitualItem = 'chalk' | 'metalDust' | 'knife';
 
 export interface GameState {
   phase: 'menu' | 'intro' | 'shift' | 'ending';
@@ -98,6 +99,9 @@ export interface GameState {
   revengeLeft: number;     // секунд до её возвращения после того, как она поняла обман
   revengeMode: boolean;    // идёт её возвращение (предупреждение или 30-секундная осада)
   potatoSurvived: boolean; // пережили 30 секунд против неё — она ушла навсегда, +100 получено
+  elderPending: boolean;
+  ritualLetter: boolean;
+  ritualItems: RitualItem[];
 }
 
 export type Action =
@@ -113,6 +117,8 @@ export type Action =
   | { type: 'TOGGLE_SHUTTERS' }
   | { type: 'CLICK_FRIDGE' }
   | { type: 'ACCEPT_COURIER' }
+  | { type: 'ANSWER_ELDER' }
+  | { type: 'START_RITUAL' }
   | { type: 'SERVE' }
   | { type: 'REJECT' }
   | { type: 'GIVE_HEART_ENTITY' }
@@ -156,6 +162,7 @@ export function baseState(): GameState {
     bookOpen: false, bookTab: 'doctors', bookMedId: 'validol', newspaperOpen: false, newspaperRead: false, pathologyBookOpen: false,
     mistakeReveal: null, prevNames: [],
     dinnerGiven: false, entityTricked: false, revengeLeft: 0, revengeMode: false, potatoSurvived: false,
+    elderPending: false, ritualLetter: false, ritualItems: [],
   };
 }
 
@@ -185,6 +192,7 @@ function spawn(s: GameState, id: string): GameState {
   };
   if (v.kind === 'courier') n = toast(n, 'СПЕЦДОСТАВКА', 'info', 'Курьер с термоконтейнером у окна');
   else if (v.kind === 'recipient') n = toast(n, 'РЕЦЕПТ Х-01', 'info', 'Он пришёл за сердцем');
+  else if (v.kind === 'elder') n = toast(n, 'ПОСЕТИТЕЛЬ БЕЗ РЕЦЕПТА', 'info', 'Пожилой человек спрашивает Ларису');
   else n = log(n, `${v.name} подходит к окну.`);
   return n;
 }
@@ -219,7 +227,7 @@ function startShift(s: GameState, seed?: number, endless = false): GameState {
     ...baseState(),
     phase: 'shift', endlessMode: endless,
     difficulty: diff.id, shiftSeconds: diff.seconds, karmaFloor: endless ? -150 : diff.karmaFloor, warningSeconds: diff.warning,
-    visitors: plan.visitors, queue: plan.queue, shiftRxs: plan.shiftRxs,
+    visitors: { ...plan.visitors, elder: makeElder(0) }, queue: plan.queue, shiftRxs: plan.shiftRxs,
     courierAt: plan.courierAt, recipientAt: plan.recipientAt, sirenTimes: plan.sirenTimes,
     tornMedId: plan.tornMedId, lastTorn: plan.tornMedId, prevNames: plan.names,
     bookMedId: plan.tornMedId === 'validol' ? 'analgin' : 'validol',
@@ -332,10 +340,28 @@ export function reducer(s: GameState, a: Action): GameState {
 
     case 'ACCEPT_COURIER': {
       if (!s.current || s.visitors[s.current.id]?.kind !== 'courier' || s.current.leavingUntil) return s;
-      let n: GameState = { ...s, heart: 'counter', courierDone: true, bookOpen: false, journalNew: true };
+      let n: GameState = { ...s, heart: 'counter', courierDone: true, elderPending: true, bookOpen: false, journalNew: true };
       n = log(n, 'Принят спецгруз Х-01: сердце человеческое, 1 шт. Хранить при −4°C.', 'info');
       n = toast(n, 'КОНТЕЙНЕР НА ПРИЛАВКЕ', 'info', 'Нажмите на холодильник, чтобы убрать груз');
       return resolveCurrent(n, 'Расписка у тебя, копия у меня. Прячь его. И закрой ставни, когда завоет. Удачи — она тебе понадобится.');
+    }
+
+    case 'ANSWER_ELDER': {
+      if (!s.current || s.visitors[s.current.id]?.kind !== 'elder' || s.current.leavingUntil || s.ritualLetter) return s;
+      let n: GameState = { ...s, ritualLetter: true };
+      n = toast(n, 'ПИСЬМО В РЮКЗАКЕ', 'good', 'Пожилая посетительница передала конверт Ларисы.');
+      n = log(n, 'Вы сказали, что Лариса уволилась. Старуха долго причитала, затем вложила вам в руку запечатанный конверт. Письмо автоматически убрано в рюкзак.', 'info');
+      return resolveCurrent(n, '«Господи, значит, и до неё добрались… Возьми. Лариса велела передать это тому, кто останется после сердца. Не открывай дверь, пока не будешь готов».', 5);
+    }
+
+    case 'START_RITUAL': {
+      if (s.phase !== 'shift' || !s.ritualLetter || s.ritualItems.length !== 3) return toast(s, 'РИТУАЛ НЕ ГОТОВ', 'danger', 'Нужны письмо Ларисы, мел, металлическая пыль и особый нож.');
+      if (s.siren !== 'off' || s.current) return toast(s, 'НЕ СЕЙЧАС', 'danger', 'Дождитесь тишины у окна и освободите прилавок.');
+      return {
+        ...log(s, 'Даниил вынул из рюкзака письмо и три предмета. На столе появилась пентаграмма — красная линия замкнулась сама собой.', 'danger'),
+        phase: 'ending', ending: 'ritual', shuttersOpen: true, bookOpen: false, newspaperOpen: false,
+        pathologyBookOpen: false, repairPhoneOpen: false, mistakeReveal: null,
+      };
     }
 
     case 'SERVE':
@@ -369,6 +395,12 @@ export function reducer(s: GameState, a: Action): GameState {
           },
         };
         n = log(n, `${v.name}: препарат выдан по фальшивке (${rx.shortWhy}). −10 кармы`, 'bad');
+        if (v.banditItem && !n.ritualItems.includes(v.banditItem)) {
+          const itemNames: Record<RitualItem, string> = { chalk: 'кусок белого мела', metalDust: 'пакетик металлической пыли', knife: 'особый нож с тёмной рукоятью' };
+          n = { ...n, ritualItems: [...n.ritualItems, v.banditItem] };
+          n = toast(n, 'ПРЕДМЕТ В РЮКЗАКЕ', 'bad', `Бандит оставил: ${itemNames[v.banditItem]}.`);
+          n = log(n, `После выдачи лекарства бандит незаметно оставил в рюкзаке ${itemNames[v.banditItem]}. Карма −10.`, 'bad');
+        }
         return resolveCurrent(n, v.smug, 3);
       }
       n = karma(n, -5);
@@ -450,7 +482,7 @@ export function reducer(s: GameState, a: Action): GameState {
       if (!s.repairPhoneOpen) return s;
       if (s.repairDigits !== '022424') return toast(s, 'НОМЕР НЕВЕРНЫЙ', 'danger', 'Сверьтесь с листочком рядом с телефоном.');
       if (s.shuttersDamage === 0) return toast({ ...s, repairPhoneOpen: false }, 'РЕМОНТ НЕ НУЖЕН', 'info', 'Ставни пока целы.');
-      if (s.siren !== 'off' || s.shuttersOpen) return toast(s, 'БРИГАДА НЕ ПРИЕДЕТ', 'danger', 'Сначала переждите тревогу и закройте ставни.');
+      if (s.siren !== 'off') return toast(s, 'БРИГАДА НЕ ПРИЕДЕТ', 'danger', 'Сначала дождитесь окончания тревоги. Ставни могут быть открыты.');
       let n = karma({ ...s, shuttersDamage: 0, repairPhoneOpen: false, repairDigits: '' }, -15);
       n = toast(n, 'СТАВНИ ОТРЕМОНТИРОВАНЫ', 'good', 'Бригада приехала до рассвета. −15 кармы.');
       n = log(n, 'Вы дозвонились в ремонтную бригаду. Рабочие заменили погнутые ламели и укрепили крепления. −15 кармы.', 'good');
@@ -570,7 +602,7 @@ export function reducer(s: GameState, a: Action): GameState {
         if (n.current) {
           const v = n.visitors[n.current.id];
           if (v.kind === 'courier' && n.heart === 'none') {
-            n = { ...n, heart: 'counter', courierDone: true, current: null, journalNew: true };
+            n = { ...n, heart: 'counter', courierDone: true, elderPending: true, current: null, journalNew: true };
             n = log(n, 'Курьер всучил вам термоконтейнер: «Прячь! Я тут не останусь!» — и выбежал. Сердце на прилавке.', 'danger');
           } else {
             const fled = v.kind === 'customer' && !n.current.leavingUntil;
@@ -583,7 +615,7 @@ export function reducer(s: GameState, a: Action): GameState {
           }
         }
         if (!n.courierDone && n.heart === 'none') {
-          n = { ...n, heart: 'counter', courierDone: true, journalNew: true };
+          n = { ...n, heart: 'counter', courierDone: true, elderPending: true, journalNew: true };
           n = log(n, 'Курьер оставил термоконтейнер у двери и растворился в тумане. Сердце на прилавке.', 'danger');
         }
         n = toast(n, 'СИРЕНА', 'danger', `Закройте ставни! ${n.warningSeconds} секунд`, n.warningSeconds);
@@ -594,8 +626,8 @@ export function reducer(s: GameState, a: Action): GameState {
       if (!n.endlessMode && (n.timeFrozen || t >= D)) {
         // После победы над сущностью рассвету уже не мешают обычные посетители — только незаконченные осады.
         const pending = n.potatoSurvived
-          ? (n.siren !== 'off' || n.revengeLeft > 0 || n.revengeMode)
-          : (n.siren !== 'off' || n.current !== null || !n.recipientDone || n.revengeLeft > 0 || n.revengeMode);
+          ? (n.siren !== 'off' || n.revengeLeft > 0 || n.revengeMode || n.elderPending)
+          : (n.siren !== 'off' || n.current !== null || !n.recipientDone || n.revengeLeft > 0 || n.revengeMode || n.elderPending);
         if (!pending) {
           if (n.karma <= n.karmaFloor) return checkKarma(n);
           return {
@@ -612,6 +644,10 @@ export function reducer(s: GameState, a: Action): GameState {
           n = toast(n, 'ЧАСЫ ОСТАНОВИЛИСЬ', 'danger', sub, 8);
           n = log(n, 'Стрелка дрогнула на 05:59 и замерла. Рассвет не наступит, пока ночь не получит ответ.', 'danger');
         }
+        if (n.elderPending && !n.current && n.siren === 'off' && n.shuttersOpen) {
+          n = spawn({ ...n, elderPending: false }, 'elder');
+          return n;
+        }
         if (!n.recipientDone && !n.current && n.siren === 'off') {
           if (n.shuttersOpen) {
             n = spawn({ ...n, recipientDone: true }, 'recipient');
@@ -627,7 +663,9 @@ export function reducer(s: GameState, a: Action): GameState {
       const calm = n.revengeLeft <= 0 && !n.revengeMode;
       const free = !n.current && n.siren === 'off' && n.shuttersOpen && calm;
       if (free) {
-        if (!n.courierDone && t >= n.courierAt) {
+        if (n.elderPending) {
+          n = spawn({ ...n, elderPending: false }, 'elder');
+        } else if (!n.courierDone && t >= n.courierAt) {
           n = spawn(n, 'courier');
         } else if (!n.recipientDone && t >= n.recipientAt) {
           n = spawn({ ...n, recipientDone: true }, 'recipient');
