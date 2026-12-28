@@ -1,4 +1,4 @@
-# Аптека 24 — Ночная смена 1.2
+# Аптека 24 — Ночная смена 1.2.0
 
 Отдельная версия игры 1.2.0. Стабильная версия 1.01 остаётся в ветке `main` и устанавливается отдельно.
 
@@ -9,7 +9,7 @@
 GitHub Actions собирает установщик Windows x64 и APK Android 12+.
 
 - Windows: `Apteka-24-Night-Shift-1.2.0-Setup.exe`
-- Android: `Apteka-24-Night-Shift-1.2.0-Android-13-plus`
+- Android: `Apteka-24-Night-Shift-1.2.0-Android-12-plus`
 
 Сборки доступны во вкладке **Actions → Artifacts** после завершения workflow.
 
