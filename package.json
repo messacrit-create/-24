@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.1.1",
   "author": "Воронин Дмитрий",
-  "description": "Аптека 24 — автор идеи: Воронин Дмитрий.",
+  "description": "Аптека 24 — Ночная смена 1.1.1. Автор идеи: Воронин Дмитрий.",
   "type": "module",
   "scripts": {
     "dev": "vite",
