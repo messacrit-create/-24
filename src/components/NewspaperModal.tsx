@@ -54,9 +54,14 @@ function PixelPhoto({ page }: { page: number }) {
 
 export function NewspaperModal({ state: s, dispatch }: { state: GameState; dispatch: Dispatch<Action> }) {
   const [idx, setIdx] = useState(0);
+  const [articles] = useState(() => {
+    const pool = [...NEWSPAPER_ARTICLES];
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    return pool.slice(0, 3);
+  });
   if (!s.newspaperOpen) return null;
   const close = () => { audio.newspaperRustle(); dispatch({ type: 'CLOSE_NEWSPAPER' }); };
-  const art = NEWSPAPER_ARTICLES[idx];
+  const art = articles[idx];
 
   return (
     <div className="fixed inset-0 z-[94] flex items-start justify-center overflow-y-auto bg-[#040605]/95 p-2 sm:p-4" onClick={close}>
@@ -70,7 +75,7 @@ export function NewspaperModal({ state: s, dispatch }: { state: GameState; dispa
             <button onClick={close} className="pxbtn border-[#2b2318] bg-[#2b2318] px-2.5 py-1.5 font-display text-[8px] leading-none text-[#ebe0c5]">СВЕРНУТЬ</button>
           </div>
           <div className="mt-2.5 flex flex-wrap gap-2 border-t-2 border-[#7a6b50] pt-2">
-            {NEWSPAPER_ARTICLES.map((a, i) => (
+            {articles.map((a, i) => (
               <button
                 key={a.id} onClick={() => { audio.newspaperRustle(); setIdx(i); }}
                 className={`pxbtn px-2 py-1.5 font-display text-[8px] leading-none  ${i === idx ? 'border-[#1f1a13] bg-[#2b2318] text-[#efe6cf]' : 'border-[#7a6b50] bg-[#c2b694] text-[#3a3020]'}`}
