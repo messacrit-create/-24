@@ -67,15 +67,6 @@ const NEWS: R[] = [
   [3, 6, 14, 1, '#6a6450'], [3, 8, 24, 1, '#6a6450'], [3, 9, 20, 1, '#6a6450'], [3, 10, 23, 1, '#8a8468'],
 ];
 
-const PLATE: R[] = [[2, 9, 16, 1, OUT], [0, 10, 20, 2, OUT], [2, 12, 16, 1, OUT], [1, 10, 18, 1, '#c0c0b0'], [3, 11, 14, 1, '#84847a']];
-const DINNER: R[] = [
-  ...PLATE,
-  [6, 2, 8, 1, OUT], [4, 3, 12, 1, OUT], [3, 4, 14, 6, OUT],
-  [4, 4, 12, 6, '#a8b2b6'], [5, 5, 3, 1, '#dce4e8'], [9, 6, 2, 2, '#76828a'], [12, 5, 3, 1, '#dce4e8'], [4, 8, 12, 2, '#88929a'],
-  [7, 3, 6, 2, '#a8743c'], [8, 3, 3, 1, '#cc9a5e'],
-];
-const DINNER_USED: R[] = [...PLATE, [4, 8, 12, 2, OUT], [5, 8, 10, 2, '#88929a'], [6, 8, 4, 1, '#c8d0d4']];
-
 // Старый закрытый контейнер больше не рисуем на прилавке: там лежит видимое окровавленное сердце в лотке.
 
 const POSTER: R[] = [
@@ -190,7 +181,7 @@ function Sprite({
   );
 }
 
-export function Scene({ state: s, dispatch, musicOn, onOpenRadio, trackIdx }: Props) {
+export function Scene({ state: s, dispatch, musicOn, onOpenRadio, onOpenInventory, trackIdx }: Props) {
   const [hint, setHint] = useState<string | null>(null);
   useEffect(() => {
     if (!hint) return;
@@ -203,7 +194,6 @@ export function Scene({ state: s, dispatch, musicOn, onOpenRadio, trackIdx }: Pr
   const glitch = s.glitchUntil > s.now || breach;
   const v = s.current ? s.visitors[s.current.id] : null;
   const showVisitor = v && s.shuttersOpen && !breach;
-  const potatoUsed = s.dinnerGiven || s.heart === 'potato';
   const curTrack = TRACKS[trackIdx] || TRACKS[0];
   const warnStage = s.siren === 'warning' ? (s.warningLeft > s.warningSeconds * 0.66 ? 0 : s.warningLeft > s.warningSeconds * 0.33 ? 1 : 2) : -1;
   // иногда у фонаря кто-то просто стоит и смотрит
