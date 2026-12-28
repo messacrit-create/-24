@@ -32,8 +32,8 @@
   },
   "main": "electron-main.cjs",
   "build": {
-    "appId": "com.messacrit.pharmacy24",
-    "productName": "Аптека 24",
+    "appId": "com.messacrit.pharmacy24.nightshift11",
+    "productName": "Аптека 24 — Ночная смена 1.1",
     "copyright": "Автор идеи: Воронин Дмитрий",
     "directories": {
       "output": "release"
@@ -54,7 +54,7 @@
           ]
         }
       ],
-      "artifactName": "Apteka-24-Setup-${version}.${ext}"
+      "artifactName": "Apteka-24-Night-Shift-1.1.0-Setup.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -62,7 +62,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Аптека 24",
+      "shortcutName": "Аптека 24 — Ночная смена 1.1",
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
       "installerHeaderIcon": "build/icon.ico",
