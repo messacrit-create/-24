@@ -551,6 +551,10 @@ export function reducer(s: GameState, a: Action): GameState {
       }
       const sirenAt = n.sirenTimes[n.sirenIdx];
       if (sirenAt !== undefined && t >= sirenAt && n.siren === 'off' && !n.timeFrozen && n.revengeLeft <= 0 && !n.revengeMode) {
+        if (n.shuttersDamage >= 1) {
+          const broken: GameState = { ...n, entityVisits: n.entityVisits + 1, shuttersDamage: 2, shuttersOpen: false, siren: 'breach', phase: 'ending', ending: 'taken', current: null, bookOpen: false, newspaperOpen: false, repairPhoneOpen: false };
+          return log(broken, 'Она вернулась во второй раз. Повреждённые ставни разорвало одним ударом — металл рухнул внутрь аптеки.', 'danger');
+        }
         n = {
           ...n, sirenIdx: n.sirenIdx + 1, entityVisits: n.entityVisits + 1, siren: 'warning', warningLeft: n.warningSeconds,
           phone: 'idle', phoneDone: false, bookOpen: false, newspaperOpen: false,
