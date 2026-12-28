@@ -271,7 +271,7 @@ export function Scene({ state: s, dispatch, musicOn, onOpenRadio, trackIdx }: Pr
             >
               <Rects rs={SHUTTER} />
               {handprint && <Rects rs={HANDPRINT} />}
-              {s.shuttersDamage > 0 && <g fill="none" stroke="#d7b58b" strokeWidth="1.5" strokeLinecap="square"><path d="M8 3 L13 9 L10 16 L18 22 L15 31" /><path d="M25 7 L21 13 L25 18" /><path d="M14 23 L9 28 L12 35" /></g>}}
+              {s.shuttersDamage > 0 && <g fill="none" stroke="#d7b58b" strokeWidth="1.5" strokeLinecap="square"><path d="M8 3 L13 9 L10 16 L18 22 L15 31" /><path d="M25 7 L21 13 L25 18" /><path d="M14 23 L9 28 L12 35" /></g>}
             </svg>
           </div>
         </div>
