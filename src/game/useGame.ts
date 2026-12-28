@@ -433,7 +433,7 @@ export function reducer(s: GameState, a: Action): GameState {
     case 'CLOSE_REPAIR_PHONE':
       return { ...s, repairPhoneOpen: false, repairDigits: '' };
     case 'REPAIR_PHONE_DIGIT':
-      if (!s.repairPhoneOpen || !/^\\d$/.test(a.digit) || s.repairDigits.length >= 6) return s;
+      if (!s.repairPhoneOpen || !/^\d$/.test(a.digit) || s.repairDigits.length >= 6) return s;
       return { ...s, repairDigits: s.repairDigits + a.digit };
     case 'CLEAR_REPAIR_DIGITS':
       return { ...s, repairDigits: '' };
