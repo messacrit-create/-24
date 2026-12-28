@@ -54,7 +54,7 @@ export function PathologyBookModal({ open, onClose }: { open: boolean; onClose: 
           <div className="mt-3 font-display text-xs tracking-[.28em] text-[#d12a40]">СПЕТАН КОРОЛЕВ</div>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 text-[15px] leading-8 text-[#d4c9bf] sm:px-8">
-          {chapters.map((chapter, i) => (
+          {chapters.map(chapter => (
             <article key={chapter.title} className="mb-8">
               <h3 className="mb-3 border-b border-[#51202a] pb-2 font-display text-xs tracking-widest text-[#d42b42]">{chapter.title}</h3>
               <div className="space-y-4">{chapter.body}</div>
