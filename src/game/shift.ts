@@ -39,6 +39,10 @@ export function buildShift(
   // примерно 40–52% рецептов — подделки, виды подделок чередуются без повторов
   const forgedCount = Math.max(2, Math.round(N * (0.4 + rand() * 0.12)));
   const flags = shuffle(Array.from({ length: N }, (_, i) => i < forgedCount), rand);
+  // Три бандита приходят с интервалами; их поддельные рецепты дают предметы для ритуала.
+  const banditIndices = [...new Set([Math.max(0, Math.floor(N * 0.18)), Math.floor(N * 0.5), Math.min(N - 1, Math.floor(N * 0.82))])].sort((a, b) => a - b);
+  const banditItems = ['chalk', 'metalDust', 'knife'] as const;
+  banditIndices.forEach(i => { flags[i] = true; });
   let pool: ForgeType[] = [];
   const nextForge = (): ForgeType => {
     if (!pool.length) pool = shuffle(FORGE_POOL, rand);
@@ -66,9 +70,18 @@ export function buildShift(
     names.push(b.name);
     const casual = MEDICATIONS[medId].casual;
     const ask = b.ask.replace('{Med}', casual[0].toUpperCase() + casual.slice(1)).replace('{med}', casual);
+    const banditIndex = banditIndices.indexOf(i);
+    const banditItem = banditIndex >= 0 ? banditItems[banditIndex] : undefined;
+    const banditLook = banditItem ? {
+      ...b.look, age: 'mid' as const, clothes: 'leather' as const, clothesColor: '#29221e',
+      hat: 'kepka' as const, hatColor: '#342d25', eyes: 'shifty' as const, brows: 'angry' as const,
+      facial: 'stubble' as const, extras: ['scar'] as const,
+    } : b.look;
     visitors[id] = {
-      id, kind: 'customer', arch: b.arch, name: b.name, tag: b.tag, look: b.look,
-      lines: [b.greet, ask],
+      id, kind: 'customer', arch: banditItem ? 'bandit' : b.arch, name: b.name,
+      tag: banditItem ? 'подозрительный тип · говорит тихо и не смотрит в глаза' : b.tag, look: banditLook,
+      ...(banditItem ? { banditItem } : {}),
+      lines: banditItem ? ['Эй, фармацевт. Не задавай вопросов — просто пробей рецепт.', 'Печать тут есть, подпись тоже. Что, боишься? Отпускай лекарство, и мы забудем друг о друге.'] : [b.greet, ask],
       thanks: b.thanks, angry: b.angry, smug: b.smug, caught: b.caught,
       patience: rint(diff.patience[0], diff.patience[1], rand),
       at: i === 0 ? first : Math.round(first + step * (i + rand() * 0.7)),
