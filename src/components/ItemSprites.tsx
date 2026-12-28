@@ -621,3 +621,47 @@ export function PotatoFoilSvg({ className = 'h-20 w-28' }: { className?: string 
     </svg>
   );
 }
+
+
+/* Пиксельные изображения предметов ритуала для рюкзака */
+export function RitualItemSvg({ item, className = 'h-16 w-16' }: {
+  item: 'chalk' | 'metalDust' | 'knife'; className?: string;
+}) {
+  return (
+    <svg viewBox="0 0 64 64" className={`pixelated ${className}`} shapeRendering="crispEdges" aria-hidden>
+      {item === 'chalk' && (
+        <g>
+          <path d="M17 47 L42 17 Q45 14 49 18 L52 21 Q55 24 52 28 L27 53 Q23 56 19 52 Z" fill="#c8c8bd" stroke="#171817" strokeWidth="3" />
+          <path d="M21 45 L45 19 L49 23 L25 49 Z" fill="#f1eee0" />
+          <path d="M17 47 L21 45 L25 49 L22 53 Q18 53 17 47" fill="#8f9188" />
+          <path d="M30 39 L34 35 M37 31 L41 27" stroke="#a9aaa0" strokeWidth="2" />
+          <path d="M12 52 L15 49 M48 12 L51 9" stroke="#d8d1bd" strokeWidth="2" />
+        </g>
+      )}
+      {item === 'metalDust' && (
+        <g>
+          <path d="M18 10 L46 10 L51 17 L48 53 L16 53 L13 17 Z" fill="#8d8d83" stroke="#171817" strokeWidth="3" />
+          <path d="M18 10 L46 10 L49 17 L15 17 Z" fill="#c9c7b8" stroke="#292a28" strokeWidth="2" />
+          <path d="M17 23 L47 23 L45 49 L19 49 Z" fill="#5b625e" />
+          <g fill="#e1dfc9">
+            <rect x="22" y="29" width="3" height="3" /><rect x="31" y="26" width="4" height="4" />
+            <rect x="39" y="34" width="3" height="3" /><rect x="26" y="40" width="4" height="3" />
+            <rect x="35" y="43" width="3" height="3" /><rect x="42" y="27" width="2" height="2" />
+          </g>
+          <path d="M20 14 L44 14" stroke="#f0ead4" strokeWidth="2" />
+          <path d="M22 18 L42 18" stroke="#292a28" strokeWidth="2" />
+        </g>
+      )}
+      {item === 'knife' && (
+        <g>
+          <path d="M16 45 L43 12 Q48 8 53 12 L50 20 L24 49 Z" fill="#c9d0ca" stroke="#111512" strokeWidth="3" />
+          <path d="M43 13 L50 12 L47 19 L23 47 L20 45 Z" fill="#eef0e7" />
+          <path d="M13 43 L25 51 L20 58 L8 50 Z" fill="#4a211b" stroke="#130d0b" strokeWidth="3" />
+          <path d="M12 46 L22 53 M17 42 L27 49" stroke="#9c5540" strokeWidth="2" />
+          <path d="M23 45 L28 50" stroke="#c6a66b" strokeWidth="4" />
+          <path d="M47 13 L54 10" stroke="#f2f4eb" strokeWidth="2" />
+        </g>
+      )}
+    </svg>
+  );
+}
