@@ -106,7 +106,7 @@ export function Menu({ dispatch }: { dispatch: Dispatch<Action> }) {
           >
             <div className="font-display text-[8px] leading-[1.6]">ПРОДОЛЖИТЬ СМЕНУ</div>
             <div className="text-[16px] text-bone/80">
-              {DIFFICULTIES[save.difficulty].label} · на часах {clockAt(save.elapsed, save.shiftSeconds)} · карма {save.karma}
+              {save.endlessMode ? 'БЕСКОНЕЧНАЯ СМЕНА' : DIFFICULTIES[save.difficulty].label} · на часах {clockAt(save.elapsed, save.shiftSeconds)} · карма {save.karma}
             </div>
           </button>
         )}
@@ -306,7 +306,7 @@ export function Ending({ state: s, dispatch }: { state: GameState; dispatch: Dis
           <Stat label="ОШИБОК" value={s.fakesMissed + s.wrongRejections + s.missed} bad />
         </div>
         <div className="mt-2.5 text-[16px] leading-snug text-fog">
-          {s.endlessMode ? 'Бесконечная смена' : `Смена: ${d.label}`} · посетителей принято: {s.arrived} · выдано по подделкам: {s.fakesMissed} · отказов по подлинным: {s.wrongRejections} · не дождались: {s.missed}
+          {s.endlessMode ? 'Бесконечная смена' : `Смена: ${d.label}`} · посетителей принято: {s.arrived} · отражений сущности: {s.entityReflections} · появлений сущности: {s.entityVisits} · выдано по подделкам: {s.fakesMissed} · отказов по подлинным: {s.wrongRejections} · не дождались: {s.missed}
           {id === 'dawn' && s.heartBonus ? ' · сердце доставлено: +25' : ''}
         </div>
 
