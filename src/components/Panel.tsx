@@ -108,6 +108,7 @@ export function Panel({
                     </div>
                   )}
                   {v.kind === 'courier' && btn('ПРИНЯТЬ ТЕРМОКОНТЕЙНЕР', () => dispatch({ type: 'ACCEPT_COURIER' }), 'amber', 'Расписаться за груз Х-01 и сразу убрать в холодильник')}
+                  {v.kind === 'elder' && btn('СКАЗАТЬ: «ЛАРИСА УВОЛИЛАСЬ»', () => dispatch({ type: 'ANSWER_ELDER' }), 'amber', 'Ответить на вопрос и принять письмо')}
                   {v.kind === 'recipient' && heartAvail && btn('ПЕРЕДАТЬ СЕРДЦЕ ПО РЕЦЕПТУ', () => dispatch({ type: 'GIVE_HEART_RECIPIENT' }), 'mint', s.heart === 'fridge' ? 'Достать контейнер из холодильника (−4°C)' : 'Контейнер всё ещё на прилавке…')}
                   {v.kind === 'recipient' && s.heart === 'entity' && potatoAvail && (<>
                     <div className="border-2 border-blood bg-[#2a080e] px-3 py-2 text-[16px] leading-snug text-blood">
