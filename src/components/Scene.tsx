@@ -309,7 +309,7 @@ export function Scene({ state: s, dispatch, musicOn, onOpenRadio, trackIdx }: Pr
           <Rects rs={BOOK} />
         </Sprite>
 
-        <Sprite x={61} y={120} w={27} h={15} onClick={() => { audio.bookFlip(); dispatch({ type: 'OPEN_PATHOLOGY_BOOK' }); }} label="Чёрная книга патологоанатома" hover="ЧЁРНАЯ КНИГА · СПЕТАН КОРОЛЕВ" tone="text-blood">
+        <Sprite x={61} y={139} w={27} h={15} onClick={() => { audio.bookFlip(); dispatch({ type: 'OPEN_PATHOLOGY_BOOK' }); }} label="Чёрная книга патологоанатома" hover="ЧЁРНАЯ КНИГА · СПЕТАН КОРОЛЕВ" tone="text-blood">
           <rect x="1" y="1" width="25" height="13" fill="#050506" stroke="#8c1826" strokeWidth="1" />
           <path d="M3 2 L3 13 M24 2 L24 13" stroke="#3b1118" strokeWidth="1" />
           <polygon points="13.5,2.7 16.7,10.8 7.8,5.8 19.2,5.8 10.3,10.8" fill="none" stroke="#d51d35" strokeWidth="1" />
