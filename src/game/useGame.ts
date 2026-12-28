@@ -89,6 +89,7 @@ export interface GameState {
   bookMedId: MedId;
   newspaperOpen: boolean;
   newspaperRead: boolean;
+  pathologyBookOpen: boolean;
   mistakeReveal: MistakeReveal | null;
   prevNames: string[];
   // Механика картошки сущности: ужин отдан сущности, она вернулась за обидчиком
@@ -132,6 +133,8 @@ export type Action =
   | { type: 'SET_BOOK_VIEW'; tab?: BookTab; medId?: MedId }
   | { type: 'OPEN_NEWSPAPER' }
   | { type: 'CLOSE_NEWSPAPER' }
+  | { type: 'OPEN_PATHOLOGY_BOOK' }
+  | { type: 'CLOSE_PATHOLOGY_BOOK' }
   | { type: 'DISMISS_MISTAKE' };
 
 let uid = Math.floor(Date.now() % 1e8);
@@ -150,7 +153,7 @@ export function baseState(): GameState {
     arrived: 0, entityVisits: 0, entityReflections: 0, served: 0, fakesCaught: 0, fakesMissed: 0, wrongRejections: 0, missed: 0,
     log: [], ending: null, tab: 'shift', journalNew: false,
     tornMedId: 'validol', lastTorn: null, shiftRxs: {},
-    bookOpen: false, bookTab: 'doctors', bookMedId: 'validol', newspaperOpen: false, newspaperRead: false,
+    bookOpen: false, bookTab: 'doctors', bookMedId: 'validol', newspaperOpen: false, newspaperRead: false, pathologyBookOpen: false,
     mistakeReveal: null, prevNames: [],
     dinnerGiven: false, entityTricked: false, revengeLeft: 0, revengeMode: false, potatoSurvived: false,
   };
@@ -232,7 +235,7 @@ function checkKarma(n: GameState): GameState {
   if (n.current?.leavingUntil) return n; // даём посетителю договорить
   return {
     ...log(n, 'Карма исчерпана. Ночь больше не считает вас своим.', 'danger'),
-    phase: 'ending', ending: n.deception ? 'deception' : 'karma', bookOpen: false, newspaperOpen: false,
+    phase: 'ending', ending: n.deception ? 'deception' : 'karma', bookOpen: false, newspaperOpen: false, pathologyBookOpen: false,
   };
 }
 
@@ -255,7 +258,7 @@ export function reducer(s: GameState, a: Action): GameState {
         prevNames: s.prevNames,
       };
     case 'LOAD':
-      return { ...baseState(), ...a.state, paused: true, bookOpen: false, newspaperOpen: false };
+      return { ...baseState(), ...a.state, paused: true, bookOpen: false, newspaperOpen: false, pathologyBookOpen: false };
     case 'SET_PAUSE':
       if (s.phase !== 'shift') return s;
       return { ...s, paused: a.value };
@@ -277,9 +280,14 @@ export function reducer(s: GameState, a: Action): GameState {
       return { ...s, bookTab: a.tab ?? s.bookTab, bookMedId: a.medId ?? s.bookMedId };
     case 'OPEN_NEWSPAPER':
       if (s.phase !== 'shift') return s;
-      return { ...s, newspaperOpen: true, newspaperRead: true, bookOpen: false };
+      return { ...s, newspaperOpen: true, newspaperRead: true, bookOpen: false, pathologyBookOpen: false };
     case 'CLOSE_NEWSPAPER':
       return { ...s, newspaperOpen: false };
+    case 'OPEN_PATHOLOGY_BOOK':
+      if (s.phase !== 'shift') return s;
+      return { ...s, pathologyBookOpen: true, bookOpen: false, newspaperOpen: false };
+    case 'CLOSE_PATHOLOGY_BOOK':
+      return { ...s, pathologyBookOpen: false };
     case 'DISMISS_MISTAKE':
       return checkKarma({ ...s, mistakeReveal: null });
 
@@ -443,7 +451,6 @@ export function reducer(s: GameState, a: Action): GameState {
       if (s.repairDigits !== '022424') return toast(s, 'НОМЕР НЕВЕРНЫЙ', 'danger', 'Сверьтесь с листочком рядом с телефоном.');
       if (s.shuttersDamage === 0) return toast({ ...s, repairPhoneOpen: false }, 'РЕМОНТ НЕ НУЖЕН', 'info', 'Ставни пока целы.');
       if (s.siren !== 'off' || s.shuttersOpen) return toast(s, 'БРИГАДА НЕ ПРИЕДЕТ', 'danger', 'Сначала переждите тревогу и закройте ставни.');
-      if (s.karma < 15) return toast(s, 'НЕ ХВАТАЕТ КАРМЫ', 'danger', 'Вызов и ремонт стоят 15 кармы.');
       let n = karma({ ...s, shuttersDamage: 0, repairPhoneOpen: false, repairDigits: '' }, -15);
       n = toast(n, 'СТАВНИ ОТРЕМОНТИРОВАНЫ', 'good', 'Бригада приехала до рассвета. −15 кармы.');
       n = log(n, 'Вы дозвонились в ремонтную бригаду. Рабочие заменили погнутые ламели и укрепили крепления. −15 кармы.', 'good');
