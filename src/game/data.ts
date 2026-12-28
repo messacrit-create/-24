@@ -24,22 +24,22 @@ export interface Difficulty {
 export const DIFFICULTIES: Record<DifficultyId, Difficulty> = {
   d8m: {
     id: 'd8m', label: '8 часов за 8 минут', short: '8 МИНУТ', nick: 'СТАЖЁР',
-    seconds: 480, customers: 8, sirens: 1, karmaFloor: -50, warning: 8, patience: [44, 54],
+    seconds: 480, customers: 8, sirens: 2, karmaFloor: -50, warning: 8, patience: [44, 54],
     blurb: 'Быстрая смена. Очередь не ждёт, думать некогда.',
   },
   d30m: {
     id: 'd30m', label: '8 часов за 30 минут', short: '30 МИНУТ', nick: 'ПРОВИЗОР',
-    seconds: 1800, customers: 20, sirens: 2, karmaFloor: -50, warning: 9, patience: [64, 84],
+    seconds: 1800, customers: 20, sirens: 3, karmaFloor: -50, warning: 9, patience: [64, 84],
     blurb: 'Обычная ночь. Две сирены и время на сверку.',
   },
   d2h: {
     id: 'd2h', label: '8 часов за 2 часа', short: '2 ЧАСА', nick: 'НОЧНОЙ ДОЗОР',
-    seconds: 7200, customers: 46, sirens: 3, karmaFloor: -100, warning: 10, patience: [100, 140],
+    seconds: 7200, customers: 46, sirens: 5, karmaFloor: -100, warning: 10, patience: [100, 140],
     blurb: 'Долгое дежурство. Тишина между визитами давит сильнее сирены.',
   },
   d8h: {
     id: 'd8h', label: '8 часов за 8 часов', short: '8 ЧАСОВ', nick: 'РЕАЛЬНОЕ ВРЕМЯ',
-    seconds: 28800, customers: 96, sirens: 5, karmaFloor: -100, warning: 12, patience: [180, 300],
+    seconds: 28800, customers: 96, sirens: 8, karmaFloor: -100, warning: 12, patience: [180, 300],
     blurb: 'Настоящая ночная смена, минута в минуту. До рассвета доживают не все.',
   },
 };
