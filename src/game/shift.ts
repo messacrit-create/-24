@@ -72,10 +72,10 @@ export function buildShift(
     const ask = b.ask.replace('{Med}', casual[0].toUpperCase() + casual.slice(1)).replace('{med}', casual);
     const banditIndex = banditIndices.indexOf(i);
     const banditItem = banditIndex >= 0 ? banditItems[banditIndex] : undefined;
-    const banditLook = banditItem ? {
+    const banditLook: typeof b.look = banditItem ? {
       ...b.look, age: 'mid' as const, clothes: 'leather' as const, clothesColor: '#29221e',
       hat: 'kepka' as const, hatColor: '#342d25', eyes: 'shifty' as const, brows: 'angry' as const,
-      facial: 'stubble' as const, extras: ['scar'] as const,
+      facial: 'stubble', extras: ['scar'],
     } : b.look;
     visitors[id] = {
       id, kind: 'customer', arch: banditItem ? 'bandit' : b.arch, name: b.name,
