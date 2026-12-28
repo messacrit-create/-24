@@ -2,7 +2,7 @@ name: Build Windows installer
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, feature/1.1-shutters-endless-mode]
     paths:
       - 'package.json'
       - 'package-lock.json'
@@ -26,12 +26,14 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Type-check TypeScript
+        run: npm run typecheck
       - name: Build installer
         run: npm run dist:win
       - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
-          name: Apteka-24-Windows-x64-Installer
+          name: Apteka-24-Night-Shift-1.1.0-Windows-x64
           path: release/*.exe
           if-no-files-found: error
           retention-days: 30

@@ -31,6 +31,7 @@ export interface GameState {
   phase: 'menu' | 'intro' | 'shift' | 'ending';
   difficulty: DifficultyId;
   shiftSeconds: number;
+  endlessMode: boolean;
   karmaFloor: number;
   warningSeconds: number;
   introPage: number;
@@ -41,6 +42,9 @@ export interface GameState {
   karmaFlash: { id: number; delta: number; until: number } | null;
   toast: { id: number; title: string; sub?: string; tone: Tone; until: number } | null;
   shuttersOpen: boolean;
+  shuttersDamage: number;
+  repairPhoneOpen: boolean;
+  repairDigits: string;
   siren: SirenPhase;
   warningLeft: number;
   siegeLeft: number;
@@ -66,6 +70,8 @@ export interface GameState {
   waitingHint: boolean;
   timeFrozen: boolean;
   arrived: number;
+  entityVisits: number;
+  entityReflections: number;
   served: number;
   fakesCaught: number;
   fakesMissed: number;
@@ -98,6 +104,7 @@ export type Action =
   | { type: 'SELECT_DIFFICULTY'; id: DifficultyId }
   | { type: 'INTRO_NEXT' }
   | { type: 'START_SHIFT'; seed?: number }
+  | { type: 'START_ENDLESS'; seed?: number }
   | { type: 'RESTART'; seed?: number }
   | { type: 'MENU' }
   | { type: 'LOAD'; state: GameState }
@@ -114,6 +121,11 @@ export type Action =
   | { type: 'RECIPIENT_NO_HEART' }
   | { type: 'RECIPIENT_POTATO' }
   | { type: 'ANSWER_PHONE' }
+  | { type: 'OPEN_REPAIR_PHONE' }
+  | { type: 'CLOSE_REPAIR_PHONE' }
+  | { type: 'REPAIR_PHONE_DIGIT'; digit: string }
+  | { type: 'CLEAR_REPAIR_DIGITS' }
+  | { type: 'REPAIR_SHUTTERS' }
   | { type: 'SET_TAB'; tab: 'shift' | 'journal' }
   | { type: 'OPEN_BOOK'; tab?: BookTab; medId?: MedId }
   | { type: 'CLOSE_BOOK' }
@@ -126,16 +138,16 @@ let uid = Math.floor(Date.now() % 1e8);
 
 export function baseState(): GameState {
   return {
-    phase: 'menu', difficulty: 'd8m', shiftSeconds: 480, karmaFloor: -50, warningSeconds: 8,
+    phase: 'menu', difficulty: 'd8m', shiftSeconds: 480, endlessMode: false, karmaFloor: -50, warningSeconds: 8,
     introPage: 0, elapsed: 0, now: 0, paused: false,
     karma: 0, karmaFlash: null, toast: null,
-    shuttersOpen: true, siren: 'off', warningLeft: 0, siegeLeft: 0,
+    shuttersOpen: true, shuttersDamage: 0, repairPhoneOpen: false, repairDigits: '', siren: 'off', warningLeft: 0, siegeLeft: 0,
     phone: 'idle', phoneTimer: 0, phoneDone: false, glitchUntil: 0,
     heart: 'none', storedBonus: false, deception: false, heartBonus: false, fridgeOpen: false,
     current: null, visitors: {}, queue: [], queueIdx: 0,
     courierAt: 0, courierDone: false, recipientAt: 0, recipientDone: false,
     sirenTimes: [], sirenIdx: 0, waitingHint: false, timeFrozen: false,
-    arrived: 0, served: 0, fakesCaught: 0, fakesMissed: 0, wrongRejections: 0, missed: 0,
+    arrived: 0, entityVisits: 0, entityReflections: 0, served: 0, fakesCaught: 0, fakesMissed: 0, wrongRejections: 0, missed: 0,
     log: [], ending: null, tab: 'shift', journalNew: false,
     tornMedId: 'validol', lastTorn: null, shiftRxs: {},
     bookOpen: false, bookTab: 'doctors', bookMedId: 'validol', newspaperOpen: false, newspaperRead: false,
@@ -174,15 +186,36 @@ function spawn(s: GameState, id: string): GameState {
   return n;
 }
 
-function startShift(s: GameState, seed?: number): GameState {
-  const diff = DIFFICULTIES[s.difficulty];
+function shutterHit(s: GameState): GameState {
+  if (!s.revengeMode && s.shuttersDamage >= 1) {
+    const broken: GameState = {
+      ...s, shuttersDamage: 2, shuttersOpen: false, siren: 'breach',
+      phase: 'ending', ending: 'taken', current: null, siegeLeft: 0,
+      bookOpen: false, newspaperOpen: false, repairPhoneOpen: false,
+    };
+    return log(broken, 'Сущность вернулась. Повреждённые ставни не выдержали второго удара — металл разорвало, и она ворвалась внутрь.', 'danger');
+  }
+  let n: GameState = {
+    ...s, siren: 'siege', siegeLeft: SIEGE_SECONDS, warningLeft: 0,
+    shuttersDamage: s.revengeMode ? s.shuttersDamage : 1,
+  };
+  n = s.revengeMode
+    ? toast(n, 'ОНА БЁТ В СТАВНИ!', 'danger', 'Воет и рвёт металл. Держите 30 секунд!', SIEGE_SECONDS)
+    : toast(n, 'СТАВНИ ПОВРЕЖДЕНЫ', 'danger', 'Сущность колотит по металлу. Переживите 30 секунд и вызовите ремонт.', SIEGE_SECONDS);
+  return log(n, s.revengeMode
+    ? 'Вы в последний миг задраили ставни. Снаружи ударила тьма.'
+    : 'Сущность бьёт по закрытым ставням. На металле остаются глубокие вмятины и трещины.', 'danger');
+}
+
+function startShift(s: GameState, seed?: number, endless = false): GameState {
+  const diff = DIFFICULTIES[endless ? 'd8h' : s.difficulty];
   const rand = seed === undefined ? Math.random : mulberry32(seed);
   const torn = s.queue.length ? s.tornMedId : s.lastTorn;
   const plan = buildShift(diff, { torn, names: s.prevNames }, rand);
   let n: GameState = {
     ...baseState(),
-    phase: 'shift',
-    difficulty: diff.id, shiftSeconds: diff.seconds, karmaFloor: diff.karmaFloor, warningSeconds: diff.warning,
+    phase: 'shift', endlessMode: endless,
+    difficulty: diff.id, shiftSeconds: diff.seconds, karmaFloor: endless ? -150 : diff.karmaFloor, warningSeconds: diff.warning,
     visitors: plan.visitors, queue: plan.queue, shiftRxs: plan.shiftRxs,
     courierAt: plan.courierAt, recipientAt: plan.recipientAt, sirenTimes: plan.sirenTimes,
     tornMedId: plan.tornMedId, lastTorn: plan.tornMedId, prevNames: plan.names,
@@ -209,9 +242,11 @@ export function reducer(s: GameState, a: Action): GameState {
       return { ...s, phase: 'intro', introPage: 0, difficulty: a.id };
     case 'INTRO_NEXT':
       return { ...s, introPage: Math.min(INTRO_PAGES.length - 1, s.introPage + 1) };
+    case 'START_ENDLESS':
+      return startShift(s, a.seed, true);
     case 'START_SHIFT':
     case 'RESTART':
-      return startShift(s, a.seed);
+      return startShift(s, a.seed, a.type === 'RESTART' && s.endlessMode);
     case 'MENU':
       return {
         ...baseState(),
@@ -254,11 +289,7 @@ export function reducer(s: GameState, a: Action): GameState {
       if (s.shuttersOpen) {
         let n: GameState = { ...s, shuttersOpen: false };
         if (s.siren === 'warning') {
-          n = { ...n, siren: 'siege', siegeLeft: SIEGE_SECONDS, warningLeft: 0 };
-          n = s.revengeMode
-            ? toast(n, 'ОНА БЁТ В СТАВНИ!', 'danger', 'Воет и рвёт металл. Держите 30 секунд!', SIEGE_SECONDS)
-            : toast(n, 'СТАВНИ ЗАКРЫТЫ', 'good', 'Продержитесь 30 секунд. Не открывайте.');
-          n = log(n, s.revengeMode ? 'Вы в последний миг задраили ставни. Снаружи ударила тьма.' : 'Вы задраили ставни. Снаружи сразу стало… тихо. Слишком тихо.', s.revengeMode ? 'danger' : 'good');
+          return shutterHit(n);
         } else {
           n = log(n, 'Ставни закрыты. Улица скрылась за стальными ламелями.');
         }
@@ -396,6 +427,28 @@ export function reducer(s: GameState, a: Action): GameState {
       const n: GameState = { ...s, phone: 'static', phoneTimer: 5, phoneDone: true, glitchUntil: s.now + 1.4 };
       return log(n, 'Вы сняли трубку. Ни голоса, ни дыхания — только треск… и далёкий вой на самой границе слуха.', 'danger');
     }
+    case 'OPEN_REPAIR_PHONE':
+      if (s.phase !== 'shift' || s.phone === 'ringing') return s;
+      if (s.siren !== 'off') return toast(s, 'ЛИНИЯ ЗАНЯТА', 'danger', 'Во время тревоги ремонтную бригаду не вызвать.');
+      return { ...s, repairPhoneOpen: true, repairDigits: '' };
+    case 'CLOSE_REPAIR_PHONE':
+      return { ...s, repairPhoneOpen: false, repairDigits: '' };
+    case 'REPAIR_PHONE_DIGIT':
+      if (!s.repairPhoneOpen || !/^\d$/.test(a.digit) || s.repairDigits.length >= 6) return s;
+      return { ...s, repairDigits: s.repairDigits + a.digit };
+    case 'CLEAR_REPAIR_DIGITS':
+      return { ...s, repairDigits: '' };
+    case 'REPAIR_SHUTTERS': {
+      if (!s.repairPhoneOpen) return s;
+      if (s.repairDigits !== '022424') return toast(s, 'НОМЕР НЕВЕРНЫЙ', 'danger', 'Сверьтесь с листочком рядом с телефоном.');
+      if (s.shuttersDamage === 0) return toast({ ...s, repairPhoneOpen: false }, 'РЕМОНТ НЕ НУЖЕН', 'info', 'Ставни пока целы.');
+      if (s.siren !== 'off' || s.shuttersOpen) return toast(s, 'БРИГАДА НЕ ПРИЕДЕТ', 'danger', 'Сначала переждите тревогу и закройте ставни.');
+      if (s.karma < 15) return toast(s, 'НЕ ХВАТАЕТ КАРМЫ', 'danger', 'Вызов и ремонт стоят 15 кармы.');
+      let n = karma({ ...s, shuttersDamage: 0, repairPhoneOpen: false, repairDigits: '' }, -15);
+      n = toast(n, 'СТАВНИ ОТРЕМОНТИРОВАНЫ', 'good', 'Бригада приехала до рассвета. −15 кармы.');
+      n = log(n, 'Вы дозвонились в ремонтную бригаду. Рабочие заменили погнутые ламели и укрепили крепления. −15 кармы.', 'good');
+      return checkKarma(n);
+    }
 
     case 'TICK': {
       // игра стоит на паузе и пока показан разбор ошибки
@@ -440,11 +493,8 @@ export function reducer(s: GameState, a: Action): GameState {
       // ---- фазы сирены ----
       if (n.siren === 'warning') {
         if (!n.shuttersOpen) {
-          n = { ...n, siren: 'siege', siegeLeft: SIEGE_SECONDS, warningLeft: 0 };
-          n = n.revengeMode
-            ? toast(n, 'ОНА ВОЕТ ЗА СТАВНЯМИ', 'danger', 'Держитесь 30 секунд и не открывайте!', 6)
-            : toast(n, 'СТАВНИ УЖЕ ЗАКРЫТЫ', 'good', 'Вы были готовы. Продержитесь 30 секунд.');
-          n = log(n, n.revengeMode ? 'Ставни уже были опущены — вы готовы. Она с размаху налетела на стальные ламели.' : 'Сирена застала вас готовым: ставни уже задраены. Снаружи стало тихо. Слишком тихо.', n.revengeMode ? 'danger' : 'good');
+          n = shutterHit(n);
+          if (n.phase === 'ending') return n;
         } else {
           n.warningLeft = Math.max(0, n.warningLeft - dt);
           if (n.warningLeft <= 0) {
@@ -478,7 +528,7 @@ export function reducer(s: GameState, a: Action): GameState {
             n = toast(n, 'ОНА НЕ ВЕРНЁТСЯ НИКОГДА', 'good', 'Вой утих. Ставни можно открыть! +100 к карме', 9);
             n = log(n, '30 секунд стука и воя закончились. Снаружи — мёртвая тишина. Сущность поверженная вашей хитростью ушла навсегда. Бонус: +100 к карме!', 'good');
           } else {
-            n = { ...n, siren: 'off', phone: 'idle' };
+            n = { ...n, siren: 'off', phone: 'idle', entityReflections: n.entityReflections + 1 };
             n = toast(n, 'ОНО УШЛО', 'good', 'Шаги удаляются. Ставни можно открыть.');
             n = log(n, 'Сирена смолкла. По металлу ещё долго скребут — потом шаги удаляются. Вы выдержали 30 секунд.', 'good');
           }
@@ -490,14 +540,25 @@ export function reducer(s: GameState, a: Action): GameState {
         if (n.phoneTimer <= 0) n.phone = 'idle';
       }
 
-      const t = n.elapsed;
-
       // ---- сирена: в случайный момент, строго по скрытым часам ----
+      let t = n.elapsed;
+      if (n.endlessMode && t >= D && n.siren === 'off' && !n.current && n.revengeLeft <= 0 && !n.revengeMode) {
+        const plan = buildShift(DIFFICULTIES.d8h, { torn: n.tornMedId, names: n.prevNames });
+        n = { ...n, elapsed: 0, timeFrozen: false, visitors: plan.visitors, queue: plan.queue, queueIdx: 0,
+          shiftRxs: plan.shiftRxs, courierAt: plan.courierAt, courierDone: false, recipientAt: plan.recipientAt,
+          recipientDone: false, sirenTimes: plan.sirenTimes, sirenIdx: 0, waitingHint: false,
+          tornMedId: plan.tornMedId, lastTorn: plan.tornMedId, prevNames: plan.names };
+        t = 0;
+      }
       const sirenAt = n.sirenTimes[n.sirenIdx];
       if (sirenAt !== undefined && t >= sirenAt && n.siren === 'off' && !n.timeFrozen && n.revengeLeft <= 0 && !n.revengeMode) {
+        if (n.shuttersDamage >= 1) {
+          const broken: GameState = { ...n, entityVisits: n.entityVisits + 1, shuttersDamage: 2, shuttersOpen: false, siren: 'breach', phase: 'ending', ending: 'taken', current: null, bookOpen: false, newspaperOpen: false, repairPhoneOpen: false };
+          return log(broken, 'Она вернулась во второй раз. Повреждённые ставни разорвало одним ударом — металл рухнул внутрь аптеки.', 'danger');
+        }
         n = {
-          ...n, sirenIdx: n.sirenIdx + 1, siren: 'warning', warningLeft: n.warningSeconds,
-          phone: 'idle', phoneDone: false, bookOpen: false, newspaperOpen: false,
+          ...n, sirenIdx: n.sirenIdx + 1, entityVisits: n.entityVisits + 1, siren: 'warning', warningLeft: n.warningSeconds,
+          phone: 'idle', phoneDone: false, bookOpen: false, newspaperOpen: false, repairPhoneOpen: false, repairDigits: '',
         };
         if (n.current) {
           const v = n.visitors[n.current.id];
@@ -523,7 +584,7 @@ export function reducer(s: GameState, a: Action): GameState {
       }
 
       // ---- конец смены: 06:00 не наступит, пока ночь не получит ответ ----
-      if (n.timeFrozen || t >= D) {
+      if (!n.endlessMode && (n.timeFrozen || t >= D)) {
         // После победы над сущностью рассвету уже не мешают обычные посетители — только незаконченные осады.
         const pending = n.potatoSurvived
           ? (n.siren !== 'off' || n.revengeLeft > 0 || n.revengeMode)
@@ -579,7 +640,7 @@ export function reducer(s: GameState, a: Action): GameState {
 }
 
 /* ---------- сохранение (важно для смен на 2 и 8 часов) ---------- */
-const SAVE_KEY = 'apteka24-save-v5';
+const SAVE_KEY = 'apteka24-save-v6';
 const META_KEY = 'apteka24-meta-v4';
 
 export function readSave(): GameState | null {
