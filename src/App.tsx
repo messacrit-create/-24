@@ -68,7 +68,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [s.phase, s.bookOpen, s.newspaperOpen, s.mistakeReveal, s.paused, radioOpen, dispatch]);
+  }, [s.phase, s.bookOpen, s.newspaperOpen, s.pathologyBookOpen, s.mistakeReveal, s.paused, radioOpen, dispatch]);
 
   /* отладочный хук для автотестов: активен только с #debug в адресе */
   const stateRef = useRef(s);
