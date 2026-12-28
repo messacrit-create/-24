@@ -31,6 +31,11 @@ function Backdrop({ tint, children }: { tint: string; children?: ReactNode }) {
 /* ============================ МЕНЮ: ВЫБОР СЛОЖНОСТИ ============================ */
 export function Menu({ dispatch }: { dispatch: Dispatch<Action> }) {
   const [save] = useState(() => readSave());
+  const [leaderboardOpen, setLeaderboardOpen] = useState(false);
+  const [records] = useState(() => {
+    try { const rows = JSON.parse(localStorage.getItem('apteka24-leaderboard-v1') || '[]'); return Array.isArray(rows) ? rows.sort((a, b) => b.score - a.score).slice(0, 10) : []; }
+    catch { return []; }
+  });
   return (
     <div className="relative min-h-dvh overflow-hidden bg-abyss">
       <Backdrop tint="linear-gradient(90deg, rgba(5,6,8,.94) 0%, rgba(5,6,8,.8) 45%, rgba(5,6,8,.25) 100%)" />
@@ -71,6 +76,28 @@ export function Menu({ dispatch }: { dispatch: Dispatch<Action> }) {
             })}
           </div>
         </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <button onClick={() => { audio.ensure(); audio.startMusic(); audio.click(); dispatch({ type: 'START_ENDLESS' }); }} className="pxbtn border-blood bg-[#260b10] p-3 text-left text-bone hover:border-amber">
+            <div className="font-display text-[10px] leading-relaxed text-blood">БЕСКОНЕЧНАЯ СМЕНА</div>
+            <div className="mt-1 text-sm leading-relaxed text-fog">Без рассвета. Игра продолжается, пока карма не упадёт до −150.</div>
+          </button>
+          <button onClick={() => setLeaderboardOpen(true)} className="pxbtn border-amber bg-[#2a2008] p-3 text-left text-amber">
+            <div className="font-display text-[10px] leading-relaxed">ТАБЛИЦА РЕКОРДОВ</div>
+            <div className="mt-1 text-sm text-fog">Лучшие ночные провизоры</div>
+          </button>
+        </div>
+
+        {leaderboardOpen && (
+          <div className="pxframe border-2 border-amber bg-abyss/95 p-3">
+            <div className="flex items-center justify-between gap-2"><div className="font-display text-[10px] text-amber">ЗАЛ СЛАВЫ · БЕСКОНЕЧНАЯ СМЕНА</div><button onClick={() => setLeaderboardOpen(false)} className="pxbtn border-vein bg-moss px-2 py-1 text-xs">ЗАКРЫТЬ</button></div>
+            {records.length === 0 ? <p className="mt-3 text-sm text-fog">Рекордов пока нет. Продержитесь как можно дольше.</p> : (
+              <div className="mt-3 space-y-1">{records.map((r: { nickname: string; served: number; reflections: number; score: number }, i: number) => (
+                <div key={`${r.nickname}-${i}`} className="grid grid-cols-[28px_1fr_auto] gap-2 border-b border-vein py-1.5 text-sm"><span className="text-amber">{i + 1}.</span><b className="tracking-widest text-mint">{r.nickname}</b><span className="text-right text-bone">{r.score} · {r.served} апт. / {r.reflections} отраж.</span></div>
+              ))}</div>
+            )}
+          </div>
+        )}
 
         {save && (
           <button
@@ -157,6 +184,19 @@ export function Intro({ state: s, dispatch }: { state: GameState; dispatch: Disp
 
 /* ============================ ФИНАЛЫ ============================ */
 export function Ending({ state: s, dispatch }: { state: GameState; dispatch: Dispatch<Action> }) {
+  const [nickname, setNickname] = useState('AAA');
+  const [recordSaved, setRecordSaved] = useState(false);
+  const saveRecord = () => {
+    const name = nickname.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3).padEnd(3, 'X');
+    try {
+      const rows = JSON.parse(localStorage.getItem('apteka24-leaderboard-v1') || '[]');
+      const list = Array.isArray(rows) ? rows : [];
+      list.push({ nickname: name, served: s.served, reflections: s.entityReflections, score: s.served * 10 + s.entityReflections * 25, date: new Date().toISOString() });
+      list.sort((a, b) => b.score - a.score);
+      localStorage.setItem('apteka24-leaderboard-v1', JSON.stringify(list.slice(0, 10)));
+      setRecordSaved(true);
+    } catch { /* local storage unavailable */ }
+  };
   const id = s.ending ?? 'dawn';
   const dark = id !== 'dawn' && id !== 'potato';
   const possible = 5 * s.arrived + 30;
@@ -266,9 +306,21 @@ export function Ending({ state: s, dispatch }: { state: GameState; dispatch: Dis
           <Stat label="ОШИБОК" value={s.fakesMissed + s.wrongRejections + s.missed} bad />
         </div>
         <div className="mt-2.5 text-[16px] leading-snug text-fog">
-          Смена: {d.label} · посетителей принято: {s.arrived} · выдано по подделкам: {s.fakesMissed} · отказов по подлинным: {s.wrongRejections} · не дождались: {s.missed}
+          {s.endlessMode ? 'Бесконечная смена' : `Смена: ${d.label}`} · посетителей принято: {s.arrived} · выдано по подделкам: {s.fakesMissed} · отказов по подлинным: {s.wrongRejections} · не дождались: {s.missed}
           {id === 'dawn' && s.heartBonus ? ' · сердце доставлено: +25' : ''}
         </div>
+
+        {s.endlessMode && (
+          <div className="mt-4 border-2 border-amber bg-[#211807] p-3">
+            <div className="font-display text-[10px] leading-relaxed text-amber">БЕСКОНЕЧНАЯ СМЕНА · ВАШ РЕКОРД</div>
+            <div className="mt-1 text-sm text-fog">Обслужено: {s.served} · отражений сущности: {s.entityReflections} · появлений: {s.entityVisits}</div>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <label className="text-sm text-bone" htmlFor="leader-nickname">ТРИ БУКВЫ:</label>
+              <input id="leader-nickname" value={nickname} maxLength={3} onChange={e => setNickname(e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3))} className="w-20 border-2 border-vein bg-abyss px-2 py-1 text-center font-display text-lg tracking-[.25em] text-mint" />
+              <button disabled={recordSaved || nickname.length !== 3} onClick={saveRecord} className="pxbtn border-mint bg-[#12240f] px-3 py-2 text-xs text-mint disabled:opacity-40">{recordSaved ? 'РЕКОРД СОХРАНЁН' : 'ЗАПИСАТЬ В ЗАЛ СЛАВЫ'}</button>
+            </div>
+          </div>
+        )}
 
         <div className="mt-4 flex flex-wrap gap-2.5">
           <button onClick={() => { audio.ensure(); audio.startMusic(); audio.click(); dispatch({ type: 'RESTART' }); }} className="pxbtn flex-1 border-mint bg-[#12240f] px-4 py-2.5 font-display text-[8px] leading-none text-mint">
