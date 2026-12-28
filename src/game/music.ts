@@ -134,6 +134,30 @@ const M5: TrackDef['melody'] = {
   224: { note: 71, len: 6 }, 232: { note: 70, len: 6 }, 240: { note: 67, len: 14 },
 };
 
+// 6. «Морг №13»: низкий индустриальный дрон, редкие колокола и тревожный пульс.
+const P6 = makeProg(
+  [33, 31, 28, 35],
+  [36, 34, 31, 38],
+  [[45, 52, 56, 61], [43, 50, 55, 59], [40, 47, 52, 56], [47, 54, 57, 62]],
+);
+const M6: TrackDef['melody'] = {
+  8: { note: 73, len: 12 }, 30: { note: 68, len: 8 }, 58: { note: 71, len: 14 },
+  88: { note: 64, len: 10 }, 118: { note: 68, len: 12 }, 150: { note: 73, len: 16 },
+  184: { note: 71, len: 12 }, 214: { note: 66, len: 14 }, 246: { note: 61, len: 8 },
+};
+
+// 7. «Врата под больницей»: медленный ритуальный эмбиент с редким металлическим звоном.
+const P7 = makeProg(
+  [38, 34, 31, 29],
+  [41, 38, 35, 33],
+  [[50, 57, 61, 66], [46, 53, 58, 62], [43, 50, 55, 59], [41, 48, 53, 57]],
+);
+const M7: TrackDef['melody'] = {
+  2: { note: 78, len: 14 }, 36: { note: 73, len: 16 }, 70: { note: 75, len: 12 },
+  104: { note: 70, len: 18 }, 142: { note: 73, len: 14 }, 178: { note: 66, len: 18 },
+  214: { note: 70, len: 14 }, 246: { note: 62, len: 8 },
+};
+
 export const TRACKS: TrackDef[] = [
   {
     id: 'tuman', title: 'Туман на перекрёстке', artist: 'Панельный прохожий', style: 'пост-панк · холодная волна',
@@ -169,7 +193,21 @@ export const TRACKS: TrackDef[] = [
     color: '#e8c84a', bpm: 77, totalSteps: 256, cycles: 1,
     prog: P5, melody: M5, leadTone: 'synth', bassStyle: 'eighth',
     arpFromBar: 0, arpEvery: 1, kick: [0, 8], snare: [4, 12], hat: true, padVol: 0.048,
+  },,
+  {
+    id: 'morg13', title: 'Морг №13', artist: 'Санитар тишины', style: 'индустриальный дарк-эмбиент',
+    desc: 'Низкий пульс холодильных камер, редкие металлические ноты и холодный гул.',
+    color: '#b84b58', bpm: 62, totalSteps: 256, cycles: 1,
+    prog: P6, melody: M6, leadTone: 'bell', bassStyle: 'slow',
+    arpFromBar: 16, arpEvery: 2, kick: [0, 10], snare: [], hat: false, padVol: 0.064,
   },
+  {
+    id: 'gates', title: 'Врата под больницей', artist: 'Красный коридор', style: 'ритуальный тёмный эмбиент',
+    desc: 'Почти неподвижная мелодия и отдалённый звон из места, которого нет на карте.',
+    color: '#d51d35', bpm: 54, totalSteps: 256, cycles: 1,
+    prog: P7, melody: M7, leadTone: 'bell', bassStyle: 'slow',
+    arpFromBar: 16, arpEvery: 2, kick: [], snare: [], hat: false, padVol: 0.058,
+  }
 ];
 
 export type MusicMood = 'normal' | 'tense' | 'breach';
