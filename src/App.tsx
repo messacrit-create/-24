@@ -274,7 +274,7 @@ export default function App() {
       <NewspaperModal state={s} dispatch={dispatch} />
       <RepairPhoneModal state={s} dispatch={dispatch} />
       <PathologyBookModal open={s.pathologyBookOpen} onClose={() => dispatch({ type: 'CLOSE_PATHOLOGY_BOOK' })} />
-      <InventoryModal open={inventoryOpen && s.phase === 'shift'} state={s} onClose={() => setInventoryOpen(false)} onReadBook={() => { setInventoryOpen(false); audio.bookFlip(); dispatch({ type: 'OPEN_PATHOLOGY_BOOK' }); }} />
+      <InventoryModal open={inventoryOpen && s.phase === 'shift'} state={s} onClose={() => setInventoryOpen(false)} onReadBook={() => { setInventoryOpen(false); audio.bookFlip(); dispatch({ type: 'OPEN_PATHOLOGY_BOOK' }); }} onStartRitual={() => { setInventoryOpen(false); dispatch({ type: 'START_RITUAL' }); }} />
       <MistakeModal state={s} dispatch={dispatch} />
       <PauseOverlay state={s} dispatch={dispatch} />
       <RadioModal
