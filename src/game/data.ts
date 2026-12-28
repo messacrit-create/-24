@@ -3,7 +3,7 @@
 export type HeartState = 'none' | 'counter' | 'fridge' | 'entity' | 'human' | 'potato';
 export type SirenPhase = 'off' | 'warning' | 'siege' | 'breach';
 export type PhoneState = 'idle' | 'ringing' | 'static';
-export type EndingId = 'dawn' | 'deception' | 'no-heart' | 'refused' | 'karma' | 'potato' | 'taken';
+export type EndingId = 'dawn' | 'deception' | 'no-heart' | 'refused' | 'karma' | 'potato' | 'taken' | 'ritual';
 export type Tone = 'good' | 'bad' | 'info' | 'danger';
 export type DifficultyId = 'd8m' | 'd30m' | 'd2h' | 'd8h';
 
