@@ -271,6 +271,7 @@ export function Scene({ state: s, dispatch, musicOn, onOpenRadio, trackIdx }: Pr
             >
               <Rects rs={SHUTTER} />
               {handprint && <Rects rs={HANDPRINT} />}
+              {s.shuttersDamage > 0 && <g fill="none" stroke="#d7b58b" strokeWidth="1.5" strokeLinecap="square"><path d="M8 3 L13 9 L10 16 L18 22 L15 31" /><path d="M25 7 L21 13 L25 18" /><path d="M14 23 L9 28 L12 35" /></g>}}
             </svg>
           </div>
         </div>
@@ -331,15 +332,19 @@ export function Scene({ state: s, dispatch, musicOn, onOpenRadio, trackIdx }: Pr
 
         <Sprite
           x={178} y={113} w={30} h={20} label="Телефон" className={s.phone === 'ringing' ? 'phone-ringing' : ''}
-          hover={s.phone === 'idle' ? 'ТЕЛЕФОН' : undefined} tone="text-fog"
+          hover={s.phone === 'idle' ? 'ТЕЛЕФОН · РЕМОНТ СТАВНЕЙ' : undefined} tone="text-fog"
           onClick={() => {
             audio.click();
             if (s.phone === 'ringing') dispatch({ type: 'ANSWER_PHONE' });
-            else setHint(s.phone === 'static' ? 'В трубке только треск… Вы кладёте её обратно.' : 'Городской номер аптеки. Пока молчит.');
+            else if (s.phone === 'static') setHint('В трубке только треск… Вы кладёте её обратно.');
+            else dispatch({ type: 'OPEN_REPAIR_PHONE' });
           }}
         >
           <Rects rs={PHONE} />
         </Sprite>
+        <div className="paper-px absolute z-30 border border-[#54452f] px-1 py-0.5 text-center font-body text-[8px] font-bold leading-tight text-[#352819] shadow-sm" style={{ left: px(177), top: py(135), width: px(30) }}>
+          РЕМОНТНАЯ БРИГАДА<br />02-24-24
+        </div>
         <Sprite
           x={208} y={122} w={29} h={14} onClick={() => { audio.radioSwitch(); onOpenRadio(); }} label="Приёмник-кассетник" hover="ПРИЁМНИК: ВЫБОР МУЗЫКИ"
           tone="text-neon" className={musicOn ? '' : 'opacity-80'}
@@ -371,6 +376,7 @@ export function Scene({ state: s, dispatch, musicOn, onOpenRadio, trackIdx }: Pr
         {s.siren === 'warning' && s.shuttersOpen ? (s.revengeMode ? `ОНА ВЕРНУЛАСЬ! СТАВНИ! ${Math.ceil(s.warningLeft)}` : `ЗАКРЫТЬ СТАВНИ! ${Math.ceil(s.warningLeft)}`)
           : s.siren === 'siege' ? (s.revengeMode ? `ВОЙ И СТУК ${Math.ceil(s.siegeLeft)} С · ДЕРЖАТЬ` : `ДЕРЖАТЬСЯ ${Math.ceil(s.siegeLeft)} С · НЕ ОТКРЫВАТЬ`)
           : breach ? 'СТАВНИ БЕСПОЛЕЗНЫ'
+          : s.shuttersDamage > 0 ? (s.shuttersOpen ? 'СТАВНИ ПОВРЕЖДЕНЫ · ЗАКРЫТЬ' : 'СТАВНИ ПОВРЕЖДЕНЫ · РЕМОНТ')
           : s.shuttersOpen ? 'ЗАКРЫТЬ СТАВНИ' : 'ОТКРЫТЬ СТАВНИ'}
       </button>
 
