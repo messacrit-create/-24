@@ -1,4 +1,4 @@
-import { useMemo, useState, type Dispatch, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type Dispatch, type ReactNode } from 'react';
 import { DIFFICULTIES, DIFFICULTY_ORDER, INTRO_PAGES, LARISA_RULES, clockAt, fmtReal, mulberry32, rankFor } from '../game/data';
 import { DOCTOR_LIST } from '../game/prescriptions';
 import { genVisitorBase } from '../game/visitors';
@@ -186,6 +186,11 @@ export function Intro({ state: s, dispatch }: { state: GameState; dispatch: Disp
 export function Ending({ state: s, dispatch }: { state: GameState; dispatch: Dispatch<Action> }) {
   const [nickname, setNickname] = useState('AAA');
   const [recordSaved, setRecordSaved] = useState(false);
+  useEffect(() => {
+    if (s.ending === 'ritual') {
+      try { localStorage.setItem('apteka24-ritual-ending-v1', 'true'); } catch { /* local storage unavailable */ }
+    }
+  }, [s.ending]);
   const saveRecord = () => {
     const name = nickname.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3).padEnd(3, 'X');
     try {
@@ -262,17 +267,38 @@ export function Ending({ state: s, dispatch }: { state: GameState; dispatch: Dis
         'Утром на крыльце найдут только смятый пустой кусок фольги. Внутри пахло вашим ужином — и ничем больше.',
       ],
     },
+    ritual: {
+      status: 'ДВЕРЬ ОТКРЫТА · ДАНИИЛ ИСЧЕЗ',
+      title: 'СЕРДЦА В МОРОЗИЛЬНИКЕ · ПОСЛЕДНЯЯ СТРАНИЦА',
+      text: [
+        'Даниил положил письмо Ларисы рядом с книгой и начертил на столе пентаграмму. Мел зашипел, металлическая пыль вспыхнула тусклым серебром. Когда капля крови коснулась центра знака, все лампы в аптеке погасли.',
+        'Вместо окна для посетителей разверзся портал — чёрный проём с глубиной, которой не могло быть в стене. Из него вышли те самые сущности, о которых рассказывал Степан Королев: высокие фигуры с белыми глазами и пустыми местами там, где должно биться сердце.',
+        'Они не произнесли ни слова. Одна фигура протянула руку, и Даниил шагнул назад, но пол под ногами стал мягким, как вода. Сущности окружили его и увели за порог. Портал схлопнулся, оставив на столе только книгу и пустой конверт.',
+        'На этом ночная смена Аптеки №24 закончилась. Даниил не вернулся. Утром город прочитает сводку о его исчезновении — и никто не сможет объяснить, куда ведёт окно, которого больше нет.',
+      ],
+    },
   }[id];
 
   return (
     <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-abyss px-3 py-8">
-      <Backdrop tint={id === 'potato'
+      <Backdrop tint={id === 'ritual'
+        ? 'radial-gradient(ellipse at 50% 40%, rgba(160,10,35,.55), rgba(20,0,10,.94) 45%, rgba(4,4,6,.98) 78%)'
+        : id === 'potato'
         ? 'linear-gradient(180deg, rgba(120,75,20,.45), rgba(10,24,18,.82) 60%, rgba(5,8,6,.92))'
         : dark
           ? 'linear-gradient(180deg, rgba(40,2,10,.82), rgba(4,4,6,.93))'
           : 'linear-gradient(180deg, rgba(190,120,60,.5), rgba(20,30,40,.82) 55%, rgba(6,8,10,.9))'}
       >
-        {(id === 'deception' || id === 'refused' || id === 'karma' || id === 'taken') && (
+        {id === 'ritual' ? (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
+            <div className="ritual-portal absolute h-[44vh] w-[44vh] rounded-full border-[10px] border-[#b51d37]" />
+            <div className="absolute inset-x-0 bottom-0 flex items-end justify-center gap-2 sm:gap-8">
+              <EntitySvg className="anim-rise h-[42vh] w-auto opacity-75" />
+              <EntitySvg className="anim-rise h-[68vh] w-auto opacity-95" />
+              <EntitySvg className="anim-rise h-[48vh] w-auto opacity-80" />
+            </div>
+          </div>
+        ) : (id === 'deception' || id === 'refused' || id === 'karma' || id === 'taken') && (
           <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center">
             <EntitySvg className="anim-rise h-[62vh] w-auto opacity-90" />
           </div>
