@@ -10,6 +10,7 @@ import { ReferenceBookModal } from './components/ReferenceBookModal';
 import { NewspaperModal } from './components/NewspaperModal';
 import { RadioModal } from './components/RadioModal';
 import { RepairPhoneModal } from './components/RepairPhoneModal';
+import { PathologyBookModal } from './components/PathologyBookModal';
 import { AnatomicalHeartSvg } from './components/ItemSprites';
 import { Rects, type R } from './components/Portrait';
 
@@ -59,6 +60,7 @@ export default function App() {
         if (radioOpen) setRadioOpen(false);
         else if (s.bookOpen) dispatch({ type: 'CLOSE_BOOK' });
         else if (s.newspaperOpen) dispatch({ type: 'CLOSE_NEWSPAPER' });
+        else if (s.pathologyBookOpen) dispatch({ type: 'CLOSE_PATHOLOGY_BOOK' });
       } else if (e.key === 'p' || e.key === 'P' || e.key === 'з' || e.key === 'З') {
         setRadioOpen(false);
         dispatch({ type: 'SET_PAUSE', value: !s.paused });
@@ -268,6 +270,7 @@ export default function App() {
       <ReferenceBookModal state={s} dispatch={dispatch} />
       <NewspaperModal state={s} dispatch={dispatch} />
       <RepairPhoneModal state={s} dispatch={dispatch} />
+      <PathologyBookModal open={s.pathologyBookOpen} onClose={() => dispatch({ type: 'CLOSE_PATHOLOGY_BOOK' })} />
       <MistakeModal state={s} dispatch={dispatch} />
       <PauseOverlay state={s} dispatch={dispatch} />
       <RadioModal
