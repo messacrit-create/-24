@@ -2,7 +2,7 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, feature/1.1-shutters-endless-mode, feature/1.1.1-occult-book-music]
+    branches: [main, feature/1.1-shutters-endless-mode, feature/1.1.1-occult-book-music, feature/1.1.2-backpack-book-potato]
     paths:
       - 'package.json'
       - 'package-lock.json'
@@ -106,8 +106,8 @@ jobs:
           import re
           p = Path("android/app/build.gradle")
           s = p.read_text()
-          s, n1 = re.subn(r'versionCode\s+\d+', 'versionCode 4', s, count=1)
-          s, n2 = re.subn(r'versionName\s+"[^"]+"', 'versionName "1.1.1"', s, count=1)
+          s, n1 = re.subn(r'versionCode\s+\d+', 'versionCode 5', s, count=1)
+          s, n2 = re.subn(r'versionName\s+"[^"]+"', 'versionName "1.1.2"', s, count=1)
           if n1 != 1 or n2 != 1:
               raise SystemExit("Could not set Android versionCode/versionName")
           p.write_text(s)
@@ -123,7 +123,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Apteka-24-Night-Shift-1.1.1-Android-12-plus
+          name: Apteka-24-Night-Shift-1.1.2-Android-12-plus
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
