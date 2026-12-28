@@ -10,14 +10,12 @@ export function RepairPhoneModal({ state: s, dispatch }: { state: GameState; dis
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="font-display text-[12px] leading-relaxed text-mint">ГОРОДСКОЙ ТЕЛЕФОН</div>
-            <p className="mt-2 text-sm leading-relaxed text-fog">Ремонтная бригада ставней. Номер переписан с листочка рядом с аппаратом.</p>
+            <p className="mt-2 text-sm leading-relaxed text-fog">Ремонтная бригада ставней. Запишите номер с листочка рядом с аппаратом и наберите его вручную.</p>
           </div>
           <button className="pxbtn border-vein bg-moss px-2 py-1 text-sm" onClick={() => dispatch({ type: 'CLOSE_REPAIR_PHONE' })}>✕</button>
         </div>
-        <div className="paper-px mt-3 border-2 border-[#66563b] p-3 text-center text-[#241d14]">
-          <div className="text-xs font-bold tracking-widest">РЕМОНТНАЯ БРИГАДА №4</div>
-          <div className="mt-1 text-2xl font-bold tracking-[.25em]">02-24-24</div>
-          <div className="mt-1 text-xs">ВЫЗОВ И РЕМОНТ — 15 КАРМЫ</div>
+        <div className="mt-3 border-2 border-vein bg-abyss p-3 text-center text-sm leading-relaxed text-fog">
+          Наберите номер, указанный на записке рядом с аппаратом. За вызов и ремонт спишется 15 кармы.
         </div>
         <div className="mt-3 border-2 border-black bg-abyss px-3 py-2 text-center">
           <div className="text-[10px] tracking-widest text-fog">НАБРАННЫЙ НОМЕР</div>
