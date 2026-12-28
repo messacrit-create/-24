@@ -539,8 +539,6 @@ export function reducer(s: GameState, a: Action): GameState {
         if (n.phoneTimer <= 0) n.phone = 'idle';
       }
 
-      const t = n.elapsed;
-
       // ---- сирена: в случайный момент, строго по скрытым часам ----
       let t = n.elapsed;
       if (n.endlessMode && t >= D && n.siren === 'off' && !n.current && n.revengeLeft <= 0 && !n.revengeMode) {
