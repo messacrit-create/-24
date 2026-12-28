@@ -1,5 +1,5 @@
 import type { GameState } from '../game/useGame';
-import { PotatoFoilSvg } from './ItemSprites';
+import { PotatoFoilSvg, RitualItemSvg } from './ItemSprites';
 
 export function InventoryModal({ open, onClose, onReadBook, onStartRitual, state }: {
   open: boolean; onClose: () => void; onReadBook: () => void; onStartRitual: () => void; state: GameState;
@@ -50,10 +50,20 @@ export function InventoryModal({ open, onClose, onReadBook, onStartRitual, state
           {ritualItems.map(item => {
             const found = state.ritualItems.includes(item.id);
             return (
-              <div key={item.id} className={found ? "border-2 border-[#a5162e] bg-[#241014] p-3" : "border-2 border-[#514632] bg-[#10120f] p-3 opacity-60"}>
-                <div className="font-display text-[9px] text-[#e34b5d]">{found ? "НАЙДЕНО" : "НЕТ В РЮКЗАКЕ"}</div>
-                <div className="mt-1 text-sm font-semibold text-[#e7d8c6]">{item.title}</div>
-                <div className="mt-1 text-xs text-[#a99c91]">{item.note}</div>
+              <div key={item.id} className={found ? "flex min-h-36 flex-col items-center border-2 border-[#a5162e] bg-[#241014] p-3 text-center" : "flex min-h-36 flex-col items-center justify-center border-2 border-[#514632] bg-[#10120f] p-3 opacity-55"}>
+                {found ? (
+                  <>
+                    <div className="font-display text-[9px] text-[#e34b5d]">НАЙДЕНО</div>
+                    <RitualItemSvg item={item.id} className="my-2 h-16 w-16" />
+                    <div className="text-sm font-semibold text-[#e7d8c6]">{item.title}</div>
+                    <div className="mt-1 text-xs text-[#a99c91]">{item.note}</div>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex h-16 w-16 items-center justify-center border border-[#62513a] bg-[#090a08] text-2xl text-[#665d4d]">?</div>
+                    <div className="mt-2 font-display text-[9px] tracking-widest text-[#817663]">НЕИЗВЕСТНЫЙ ПРЕДМЕТ</div>
+                  </>
+                )}
               </div>
             );
           })}
