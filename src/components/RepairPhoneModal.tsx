@@ -16,6 +16,10 @@ export function RepairPhoneModal({ state: s, dispatch }: { state: GameState; dis
         </div>
         <div className="mt-3 border-2 border-vein bg-abyss p-3 text-center text-sm leading-relaxed text-fog">
           Наберите номер, указанный на записке рядом с аппаратом. За вызов и ремонт спишется 15 кармы.
+          <div className="mt-2 border-2 border-[#5b4b32] bg-[#d6cba6] px-3 py-2 text-[#241b12] shadow-[inset_0_0_0_2px_rgba(0,0,0,.15)]">
+            <div className="font-display text-[9px] tracking-widest">РЕМОНТНАЯ БРИГАДА</div>
+            <div className="mt-1 font-display text-2xl font-bold tracking-[.18em]">02-24-24</div>
+          </div>
         </div>
         <div className="mt-3 border-2 border-black bg-abyss px-3 py-2 text-center">
           <div className="text-[10px] tracking-widest text-fog">НАБРАННЫЙ НОМЕР</div>
@@ -37,7 +41,7 @@ export function RepairPhoneModal({ state: s, dispatch }: { state: GameState; dis
             </div>
           </>
         )}
-        <p className="mt-3 text-center text-[11px] leading-relaxed text-fog">Ремонт возможен после окончания тревоги, когда ставни закрыты. Списание: 15 кармы.</p>
+        <p className="mt-3 text-center text-[11px] leading-relaxed text-fog">Ремонт возможен после окончания тревоги. Ставни могут быть как закрыты, так и открыты. Списание: 15 кармы.</p>
       </section>
     </div>
   );
