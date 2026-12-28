@@ -30,7 +30,7 @@ export function RepairPhoneModal({ state: s, dispatch }: { state: GameState; dis
             <p className="mt-3 text-center text-xs leading-relaxed text-amber">Наберите номер вручную — нажимайте каждую цифру отдельно.</p>
             <div className="mt-3 grid grid-cols-3 gap-2">
               {digits.map(d => (
-                <button key={d} disabled={!/^\\d$/.test(d) || s.repairDigits.length >= 6} onClick={() => dispatch({ type: 'REPAIR_PHONE_DIGIT', digit: d })} className="pxbtn border-vein bg-moss py-2.5 font-display text-sm text-bone disabled:opacity-30">{d}</button>
+                <button key={d} disabled={d === '*' || d === '#' || s.repairDigits.length >= 6} onClick={() => dispatch({ type: 'REPAIR_PHONE_DIGIT', digit: d })} className="pxbtn border-vein bg-moss py-2.5 font-display text-sm text-bone disabled:opacity-30">{d}</button>
               ))}
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
