@@ -1,0 +1,49 @@
+import type { GameState } from '../game/useGame';
+import { PotatoFoilSvg } from './ItemSprites';
+
+export function InventoryModal({ open, onClose, onReadBook, state }: {
+  open: boolean; onClose: () => void; onReadBook: () => void; state: GameState;
+}) {
+  if (!open) return null;
+  const potatoStillThere = !state.dinnerGiven;
+  return (
+    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/90 p-3" onClick={onClose}>
+      <section className="w-full max-w-xl border-4 border-[#62513a] bg-[#171914] p-4 shadow-[0_0_35px_rgba(0,0,0,.8)]" onClick={e => e.stopPropagation()}>
+        <header className="mb-4 flex items-center justify-between border-b-2 border-[#66563b] pb-3">
+          <div>
+            <div className="font-display text-[10px] tracking-[.25em] text-[#c5a66b]">ЛИЧНЫЕ ВЕЩИ</div>
+            <h2 className="mt-1 font-display text-xl text-[#e2d4b8]">РЮКЗАК ДАНИИЛА</h2>
+            <p className="mt-1 text-sm text-[#9f9a86]">Потёртый дорожный рюкзак, поставленный под стол.</p>
+          </div>
+          <button onClick={onClose} className="pxbtn border-[#78664a] bg-[#29291f] px-3 py-2 text-xs text-[#e2d4b8]">ЗАКРЫТЬ</button>
+        </header>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <button onClick={onReadBook} className="flex min-h-32 items-center gap-3 border-2 border-[#8d1b2b] bg-[#09080a] p-3 text-left hover:border-[#df334c]">
+            <svg viewBox="0 0 64 76" className="h-24 w-20 shrink-0" aria-label="Чёрная книга с красной пентаграммой">
+              <rect x="7" y="4" width="50" height="68" rx="2" fill="#050506" stroke="#6e1724" strokeWidth="3" />
+              <path d="M13 8 L13 68 M51 8 L51 68" stroke="#321019" strokeWidth="2" />
+              <circle cx="32" cy="35" r="19" fill="none" stroke="#a5162e" strokeWidth="1.5" />
+              <polygon points="32,16 43,51 14,30 50,30 21,51" fill="none" stroke="#e21d3c" strokeWidth="2" />
+            </svg>
+            <span>
+              <span className="block font-display text-[9px] leading-relaxed text-[#e34b5d]">КНИГА · СТЕПАН КОРОЛЕВ</span>
+              <span className="mt-1 block text-base font-semibold text-[#e7d8c6]">«Сердца в морозильнике»</span>
+              <span className="mt-1 block text-sm text-[#a99c91]">Любимая книга Даниила. Открыть и читать.</span>
+            </span>
+          </button>
+          <div className="flex min-h-32 items-center gap-3 border-2 border-[#9a7941] bg-[#282215] p-3">
+            <PotatoFoilSvg className="h-20 w-24 shrink-0" />
+            <div>
+              <div className="font-display text-[9px] text-[#e4bc69]">УЖИН · МАМИНА ЗАБОТА</div>
+              <div className="mt-1 text-base font-semibold text-[#e7d8c6]">{potatoStillThere ? 'Печёная картошка' : 'Картошка отдана'}</div>
+              <div className="mt-1 text-sm text-[#c1b69e]">{potatoStillThere ? 'В фольге. Ещё хранит тепло дома.' : 'В рюкзаке осталась только смятая фольга.'}</div>
+            </div>
+          </div>
+        </div>
+        <div className="mt-4 border-t border-[#514632] pt-3 text-xs leading-relaxed text-[#918a79]">
+          {potatoStillThere ? 'Когда Сущность появится, картошку можно предложить ей вместо сердца в панели смены.' : 'Книга остаётся с вами, даже если ужин уже отдан.'}
+        </div>
+      </section>
+    </div>
+  );
+}
