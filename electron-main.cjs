@@ -24,7 +24,7 @@ function createWindow() {
   });
 }
 app.whenReady().then(() => {
-  app.setAppUserModelId('com.messacrit.pharmacy24');
+  app.setAppUserModelId('com.messacrit.pharmacy24.nightshift11');
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
