@@ -102,6 +102,7 @@ export interface GameState {
   elderPending: boolean;
   ritualLetter: boolean;
   ritualItems: RitualItem[];
+  ritualStartedAt: number | null;
 }
 
 export type Action =
@@ -162,7 +163,7 @@ export function baseState(): GameState {
     bookOpen: false, bookTab: 'doctors', bookMedId: 'validol', newspaperOpen: false, newspaperRead: false, pathologyBookOpen: false,
     mistakeReveal: null, prevNames: [],
     dinnerGiven: false, entityTricked: false, revengeLeft: 0, revengeMode: false, potatoSurvived: false,
-    elderPending: false, ritualLetter: false, ritualItems: [],
+    elderPending: false, ritualLetter: false, ritualItems: [], ritualStartedAt: null,
   };
 }
 
@@ -358,9 +359,9 @@ export function reducer(s: GameState, a: Action): GameState {
       if (s.phase !== 'shift' || !s.ritualLetter || s.ritualItems.length !== 3) return toast(s, 'РИТУАЛ НЕ ГОТОВ', 'danger', 'Нужны письмо Ларисы, мел, металлическая пыль и особый нож.');
       if (s.siren !== 'off' || s.current) return toast(s, 'НЕ СЕЙЧАС', 'danger', 'Дождитесь тишины у окна и освободите прилавок.');
       return {
-        ...log(s, 'Даниил вынул из рюкзака письмо и три предмета. На столе появилась пентаграмма — красная линия замкнулась сама собой.', 'danger'),
-        phase: 'ending', ending: 'ritual', shuttersOpen: true, bookOpen: false, newspaperOpen: false,
-        pathologyBookOpen: false, repairPhoneOpen: false, mistakeReveal: null,
+        ...log(s, 'Даниил выложил на стол мел, металлическую пыль и особый нож. На потёртом дереве проступает пентаграмма: белый круг замыкается серебряной линией, а в центре появляется капля крови.', 'danger'),
+        phase: 'shift', ending: null, ritualStartedAt: s.now, shuttersOpen: true, current: null,
+        bookOpen: false, newspaperOpen: false, pathologyBookOpen: false, repairPhoneOpen: false, mistakeReveal: null,
       };
     }
 
@@ -498,6 +499,10 @@ export function reducer(s: GameState, a: Action): GameState {
       if (!n.timeFrozen) n.elapsed = Math.min(D, n.elapsed + dt);
       const now = n.now;
 
+      if (n.ritualStartedAt !== null && now - n.ritualStartedAt >= 8.5) {
+        return { ...n, phase: 'ending', ending: 'ritual', ritualStartedAt: null, shuttersOpen: true, bookOpen: false, newspaperOpen: false, pathologyBookOpen: false, repairPhoneOpen: false, mistakeReveal: null };
+      }
+
       if (n.toast && now >= n.toast.until) n.toast = null;
       if (n.karmaFlash && now >= n.karmaFlash.until) n.karmaFlash = null;
       if (n.current?.leavingUntil && now >= n.current.leavingUntil) n.current = null;
@@ -586,7 +591,7 @@ export function reducer(s: GameState, a: Action): GameState {
         n = { ...n, elapsed: 0, timeFrozen: false, visitors: { ...plan.visitors, elder: makeElder(0) }, queue: plan.queue, queueIdx: 0,
           shiftRxs: plan.shiftRxs, courierAt: plan.courierAt, courierDone: false, recipientAt: plan.recipientAt,
           recipientDone: false, sirenTimes: plan.sirenTimes, sirenIdx: 0, waitingHint: false,
-          elderPending: false, ritualLetter: false, ritualItems: [],
+          elderPending: false, ritualLetter: false, ritualItems: [], ritualStartedAt: null,
           tornMedId: plan.tornMedId, lastTorn: plan.tornMedId, prevNames: plan.names };
         t = 0;
       }
