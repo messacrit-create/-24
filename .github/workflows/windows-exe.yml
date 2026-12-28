@@ -2,7 +2,7 @@ name: Build Windows installer
 on:
   workflow_dispatch:
   push:
-    branches: [main, feature/1.1-shutters-endless-mode, feature/1.1.1-occult-book-music]
+    branches: [main, feature/1.1-shutters-endless-mode, feature/1.1.1-occult-book-music, feature/1.1.2-backpack-book-potato]
     paths:
       - 'package.json'
       - 'package-lock.json'
@@ -33,7 +33,7 @@ jobs:
       - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
-          name: Apteka-24-Night-Shift-1.1.1-Windows-x64
+          name: Apteka-24-Night-Shift-1.1.2-Windows-x64
           path: release/*.exe
           if-no-files-found: error
           retention-days: 30
