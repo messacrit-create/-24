@@ -33,10 +33,11 @@ jobs:
           wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -O "$RUNNER_TEMP/godot/godot.zip"
           unzip -q "$RUNNER_TEMP/godot/godot.zip" -d "$RUNNER_TEMP/godot"
           chmod +x "$RUNNER_TEMP/godot/Godot_v4.4.1-stable_linux.x86_64"
+          ln -sf "$RUNNER_TEMP/godot/Godot_v4.4.1-stable_linux.x86_64" "$RUNNER_TEMP/godot/godot"
           wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz -O "$RUNNER_TEMP/templates/export_templates.tpz"
           unzip -q "$RUNNER_TEMP/templates/export_templates.tpz" -d "$RUNNER_TEMP/templates/unpacked"
           cp -R "$RUNNER_TEMP/templates/unpacked/templates/." "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
-          echo "$RUNNER_TEMP/godot/Godot_v4.4.1-stable_linux.x86_64" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
 
       - name: Validate project and scripts
         shell: bash
