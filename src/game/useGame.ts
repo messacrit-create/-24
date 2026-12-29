@@ -272,14 +272,25 @@ export function reducer(s: GameState, a: Action): GameState {
       const loaded = { ...baseState(), ...a.state };
       const loadedCurrentId = loaded.current?.id;
       const loadedCurrentVisitor = loadedCurrentId ? loaded.visitors[loadedCurrentId] : undefined;
-      // Save from 1.3.3 could contain a bandit who spawned before the letter.
-      // Hide him again and put him back into the pending queue until the letter is received.
-      if (!loaded.ritualLetter && loadedCurrentId && loadedCurrentVisitor?.banditItem) {
-        const queue = [...loaded.queue];
-        queue.splice(loaded.queueIdx, 0, loadedCurrentId);
-        loaded.current = null;
-        loaded.queue = queue;
-      }
+      // Older saves stored the full queue and used queueIdx as a cursor. Convert
+      // them to the new pending-only queue, restoring unclaimed bandits that had
+      // appeared before the letter in 1.3.3.
+      const alreadyAwarded = new Set(loaded.ritualItems);
+      const pastQueue = loaded.queue.slice(0, loaded.queueIdx);
+      const pendingQueue = loaded.queue.slice(loaded.queueIdx);
+      const unclaimedPastBandits = !loaded.ritualLetter
+        ? pastQueue.filter(id => {
+            const item = loaded.visitors[id]?.banditItem;
+            return item && !alreadyAwarded.has(item);
+          })
+        : [];
+      const currentIsLockedBandit = !loaded.ritualLetter && !!loadedCurrentVisitor?.banditItem;
+      const restoreCurrent = currentIsLockedBandit && loadedCurrentId
+        && !unclaimedPastBandits.includes(loadedCurrentId)
+        && !alreadyAwarded.has(loadedCurrentVisitor.banditItem);
+      if (currentIsLockedBandit) loaded.current = null;
+      loaded.queue = [...unclaimedPastBandits, ...(restoreCurrent ? [loadedCurrentId] : []), ...pendingQueue];
+      loaded.queueIdx = 0;
       return { ...loaded, paused: true, readingPauseReturn: null, bookOpen: false, newspaperOpen: false, pathologyBookOpen: false };
     }
     case 'SET_PAUSE':
