@@ -2,7 +2,7 @@ extends Node2D
 
 @onready var player: CharacterBody2D = $Player
 var hud: CanvasLayer
-var shift_manager: Node
+var shift_manager
 var prompt_label: Label
 var message_label: Label
 var title_clock: Label
