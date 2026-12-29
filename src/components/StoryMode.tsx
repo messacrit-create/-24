@@ -8,7 +8,7 @@ type Save = {
   x: number; y: number; minute: number; day: number; money: number; energy: number;
   clues: string[]; tasks: string[]; trust: Record<string, number>; visited: string[];
   district?: DistrictId; questStage?: number; items?: string[]; ending?: string | null;
-  visitedPlaces?: string[]; choices?: Record<string, string>;
+  visitedPlaces?: string[]; choices?: Record<string, string>; searchedRooms?: string[];
 };
 const SAVE_KEY = 'apteka24-story-v3-save';
 const initial: Save = { x: 470, y: 430, minute: 8 * 60, day: 1, money: 35, energy: 100, clues: [], tasks: [], trust: {}, visited: [], district: 'center', questStage: 0, items: [], ending: null, visitedPlaces: [], choices: {} };
@@ -85,7 +85,7 @@ function readSave(): Save {
     const p = JSON.parse(raw) as Partial<Save>;
     const legacyOrder = ['letter','receipt','voice','route','symbol','cable','police','hospital-log','morgue','archive','photo'];
     const migratedStage = legacyOrder.reduce((stage,id,index) => (p.clues ?? []).includes(id) ? Math.max(stage,index+1) : stage, 0);
-    return { ...initial, ...p, district: p.district ?? 'center', questStage: p.questStage ?? migratedStage, items: p.items ?? [], ending: p.ending ?? null, visitedPlaces: p.visitedPlaces ?? [], choices: p.choices ?? {}, trust: p.trust ?? {}, clues: p.clues ?? [], tasks: p.tasks ?? [], visited: p.visited ?? [] };
+    return { ...initial, ...p, district: p.district ?? 'center', questStage: p.questStage ?? migratedStage, items: p.items ?? [], ending: p.ending ?? null, visitedPlaces: p.visitedPlaces ?? [], choices: p.choices ?? {}, searchedRooms: p.searchedRooms ?? [], trust: p.trust ?? {}, clues: p.clues ?? [], tasks: p.tasks ?? [], visited: p.visited ?? [] };
   } catch { return initial; }
 }
 const clamp = (n:number,min:number,max:number) => Math.max(min,Math.min(max,n));
@@ -158,6 +158,36 @@ export function StoryMode({ onBack }: { onBack: () => void }) {
   useEffect(()=>{const timer=window.setInterval(()=>setS(old=>{if(old.ending)return old;const minute=(old.minute+1)%1440;return{...old,minute,day:old.day+(minute===0?1:0),energy:Math.max(0,old.energy-(old.minute%16===0?1:0))};}),1400);return()=>window.clearInterval(timer);},[]);
   const rest=()=>{setS(old=>({...old,minute:(old.minute+360)%1440,day:old.day+(old.minute+360>=1440?1:0),energy:Math.min(100,old.energy+45)}));setNotice('Ты отдохнул. Прошло шесть часов.');};
   const districtPlaces=(id:DistrictId)=>places.filter(p=>p.district===id);
+  const searchRoom=(place:Place,roomName:string)=>{
+    const key=place.id+':'+roomName;
+    if((s.searchedRooms??[]).includes(key)){
+      setDialog({title:roomName,text:'Ты уже тщательно осмотрел это помещение. Новых следов пока нет.'});
+      return;
+    }
+    const finds:Record<string,{item:string;text:string}>={
+      'pharmacy:Подсобка':{item:'Копия накладной №13',text:'Под стеллажом лежит копия накладной: фотохимикаты доставили в больницу ночью, а подпись получателя похожа на почерк Ларисы.'},
+      'pharmacy:Комната хранения':{item:'Пломба ночной поставки',text:'На коробке сохранилась сорванная пломба с номером больничного корпуса, которого нет на городском плане.'},
+      'shop:Склад':{item:'Кассовая лента',text:'На ленте виден повторный чек, пробитый ровно через час после закрытия магазина. Время совпадает с ночной ведомостью.'},
+      'club:Кабинет смотрителя':{item:'Фотография старого фундамента',text:'На снимке рабочие стоят у фундамента будущей больницы. На камне вырезаны три символа печатей.'},
+      'apartment:Комната Ларисы':{item:'Обрывок плана Юбилейного',text:'За рамой фотографии спрятан план подземных коммуникаций. Красным карандашом отмечена насосная станция.'},
+      'apartment:Кухня':{item:'Батарейка диктофона',text:'Под столом лежит батарейка с надписью «13». Диктофон Ларисы, похоже, записывал не только разговор, но и низкий гул.'},
+      'police:Архив':{item:'Копия журнала вызовов',text:'В ночь исчезновения поступил вызов из больницы, но адрес в журнале исправлен поверх старой записи.'},
+      'boiler:Диспетчерская':{item:'Журнал переключения питания',text:'Переключение резервного питания зафиксировано в 02:13. Подпись дежурного отсутствует.'},
+      'boiler:Подвал':{item:'Бирка кабельного щита',text:'На кабеле выбита маркировка «Нижний уровень». Пыль вокруг щита свежая — сюда недавно спускались.'},
+      'depot:Комната механиков':{item:'Путевой лист автобуса №13',text:'Автобус числился в ремонте, но путевой лист подписан каждую ночь. Последний маршрут заканчивается у старой автостанции.'},
+      'garages:Смотровая яма':{item:'Фильтр фотолаборатории',text:'В яме спрятан фильтр увеличителя. На нём остались следы химикатов из больничной фотолаборатории.'},
+      'hospital:Регистратура':{item:'Лист ночной регистрации',text:'В журнале есть пациентка под чужой фамилией. В графе сопровождающего стоит прочерк, а время поступления совпадает с рейсом №13.'},
+      'hospital:Кабинет дежурного врача':{item:'Записка доктора Беловой',text:'Белова оставила записку: «Не верьте карте этажей. Лифт останавливается между первым и подвальным».'},
+      'morgue:Архив морга':{item:'Бирка архивного контейнера',text:'Бирка указывает не на камеру хранения, а на закрытый архив больницы. Номер контейнера совпадает с делом №13.'},
+      'archive:Хранилище':{item:'Схема нижнего уровня',text:'За папками лежит схема служебного этажа. На ней отмечены три гнезда для печатей и выход к насосной.'},
+      'archive:Нижний уровень':{item:'Протокол эксперимента «Зеркало»',text:'Последняя запись предупреждает: отражение может повторять движения с задержкой, пока не научится действовать самостоятельно.'},
+      'station:Диспетчерская':{item:'Пробитый билет №13',text:'Билет пробит дважды одним и тем же компостером. На обороте карандашом написано: «Пассажиров было трое».'},
+      'pump:Подземная камера':{item:'Схема клапанов насосной',text:'На схеме отмечен аварийный клапан. Его можно закрыть только одновременно с установкой трёх печатей.'}
+    };
+    const found=finds[key];
+    setS(old=>({...old,searchedRooms:[...(old.searchedRooms??[]),key],items:found?[...new Set([...(old.items??[]),found.item])]:old.items,minute:(old.minute+20)%1440,day:old.day+(old.minute+20>=1440?1:0),energy:Math.max(0,old.energy-4)}));
+    setDialog({title:found?'Найдено: '+found.item:roomName,text:found?.text??'Ты проверяешь шкафы, столы и старые бумаги. Пахнет сыростью и пылью. Следов, которые можно связать с делом Ларисы, пока нет.'});
+  };
 
   return <div className="fixed inset-0 z-[120] flex flex-col bg-[#101713] text-[#e4dfc7]">
     <header className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#53664e] bg-[#18251c] px-3 py-2">
@@ -190,7 +220,7 @@ export function StoryMode({ onBack }: { onBack: () => void }) {
       <div className="flex flex-wrap gap-2"><button onClick={()=>setPanel('map')} className="border border-[#78916c] px-3 py-2 text-xs">ГОРОД</button><button onClick={()=>setPanel('quests')} className="border border-[#78916c] px-3 py-2 text-xs">ЗАДАНИЯ</button><button onClick={()=>setPanel('journal')} className="border border-[#78916c] px-3 py-2 text-xs">ДНЕВНИК · {s.clues.length}</button><button onClick={()=>setPanel('evidence')} className="border border-[#78916c] px-3 py-2 text-xs">УЛИКИ · {s.clues.length}</button><button onClick={()=>setPanel('inventory')} className="border border-[#78916c] px-3 py-2 text-xs">РЮКЗАК · {(s.items??[]).length}</button><button onClick={rest} className="border border-[#78916c] px-3 py-2 text-xs">ОТДОХНУТЬ</button></div><span className="text-xs text-[#aebc9d]">{notice}</span>
     </footer>
     {(panel!=='none'||room)&&<div className="absolute inset-0 z-30 flex items-center justify-center bg-black/75 p-3"><section className="max-h-[86%] w-full max-w-2xl overflow-auto border-2 border-[#84956f] bg-[#18251c] p-4 shadow-2xl"><div className="flex items-center justify-between gap-3"><h2 className="text-lg text-[#c7e59c]">{room?room.place.name+' · '+room.name:panel==='map'?'КАРТА ЮБИЛЕЙНОГО':panel==='quests'?'ЖУРНАЛ ЗАДАНИЙ':panel==='evidence'?'ДОСКА УЛИК':panel==='journal'?'ДНЕВНИК РАССЛЕДОВАНИЯ':'РЮКЗАК ДЕНИСА'}</h2><button onClick={()=>{setPanel('none');setRoom(null);}} className="border border-[#8a9b70] px-2 py-1">ЗАКРЫТЬ</button></div>
-      {room&&<div className="mt-4"><p className="text-sm text-[#d0d7c7]">{room.place.desc}</p><div className="mt-3 grid gap-2 sm:grid-cols-2">{room.place.room.map((r,i)=><button key={r} onClick={()=>setDialog({title:r,text:i===0?'В комнате пахнет пылью, сыростью и старой краской. На мебели видны свежие следы рук.':'В углу лежат бумаги, которые кто-то торопливо перебирал. Среди них попадаются записи с датами ночи исчезновения Ларисы.'})} className="border border-[#66775c] p-3 text-left">{r}<span className="block text-xs text-[#aebc9d]">Осмотреть помещение</span></button>)}</div></div>}
+      {room&&<div className="mt-4"><p className="text-sm text-[#d0d7c7]">{room.place.desc}</p><div className="mt-3 grid gap-2 sm:grid-cols-2">{room.place.room.map(r=><button key={r} onClick={()=>searchRoom(room.place,r)} className="border border-[#66775c] p-3 text-left">{r}<span className="block text-xs text-[#aebc9d]">{(s.searchedRooms??[]).includes(room.place.id+':'+r)?'Уже осмотрено':'Обыскать · 20 минут'}</span></button>)}</div></div>}
       {panel==='map'&&<div className="mt-4 space-y-4">{districts.map(d=><article key={d.id} className="border border-[#66775c] p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div><b className="text-[#e4dfc7]">{d.name}</b><p className="text-xs text-[#aebc9d]">{d.subtitle}</p></div><button disabled={(d.id==='hospital'&&stage<3)||(d.id==='outskirts'&&stage<8)} onClick={()=>travel(d.id)} className="border border-[#8a9b70] px-3 py-2 text-xs disabled:opacity-40">{district===d.id?'ТЫ ЗДЕСЬ':'ПЕРЕЙТИ'}</button></div><p className="mt-2 text-xs text-[#c2cbb7]">{d.description}</p><div className="mt-2 flex flex-wrap gap-1">{districtPlaces(d.id).map(p=><span key={p.id} className="border border-[#52624c] px-2 py-1 text-[10px]">{p.name}{(p.lockedAt!==undefined&&stage<p.lockedAt)?' · ЗАКРЫТО':''}</span>)}</div></article>)}</div>}
       {panel==='quests'&&<div className="mt-4 space-y-2">{questNames.map((q,i)=><article key={q} className={`border p-3 ${i<stage?'border-[#78916c] bg-[#263626]':i===stage?'border-[#c7e59c] bg-[#293b2b]':'border-[#465447] opacity-60'}`}><div className="flex justify-between gap-2"><b>{i+1}. {q}</b><span className="text-xs">{i<stage?'ВЫПОЛНЕНО':i===stage?'ТЕКУЩЕЕ':'ЗАКРЫТО'}</span></div><p className="mt-1 text-xs text-[#c2cbb7]">{questDescriptions[i]}</p></article>)}</div>}
       {(panel==='journal'||panel==='evidence')&&<div className="mt-4 space-y-3">{discovered.length===0?<p>Пока пусто. Осматривай здания и разговаривай с жителями.</p>:discovered.map(c=><article key={c.id} className="border-l-2 border-[#b8df91] bg-black/20 p-3"><b>{c.title}</b><p className="mt-1 text-sm text-[#c2cbb7]">{c.text}</p></article>)}</div>}
