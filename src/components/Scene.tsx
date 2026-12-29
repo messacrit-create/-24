@@ -52,13 +52,7 @@ const PHONE: R[] = [
   [28, 13, 1, 2, '#1a1014'], [29, 15, 1, 3, '#1a1014'],
 ];
 
-const BOOK: R[] = [
-  [2, 1, 27, 1, OUT], [1, 2, 29, 12, OUT], [2, 14, 27, 1, OUT],
-  [2, 2, 27, 5, '#5a1820'], [2, 2, 27, 1, '#8a3038'], [20, 3, 9, 4, '#3e0e16'],
-  [13, 3, 2, 3, '#e0b040'], [12, 4, 4, 1, '#e0b040'],
-  [3, 7, 26, 5, '#cfc4a0'], [3, 9, 26, 1, '#9a906e'], [3, 11, 26, 1, '#9a906e'],
-  [2, 12, 27, 2, '#3e0e16'], [1, 3, 2, 10, '#3a0c14'], [21, 12, 2, 4, '#e02840'],
-];
+
 
 const NEWS: R[] = [
   [1, 1, 28, 1, OUT], [0, 2, 30, 10, OUT], [1, 12, 28, 1, OUT],
@@ -217,7 +211,7 @@ export function Scene({ state: s, dispatch, musicOn, onOpenRadio, onOpenInventor
   return (
     <div className="game-scene crt pxframe relative w-full select-none overflow-hidden bg-abyss" style={{ aspectRatio: '3 / 2' }}>
       <div className={`absolute inset-0 ${flicker ? 'flicker-scene' : 'idle-flicker'}`} style={breach ? { filter: 'saturate(.5) brightness(.8)' } : undefined}>
-        <img src="images/pharmacy-px.png" alt="Ночная аптека №24" className="pixelated absolute inset-0 h-full w-full" style={{ filter: 'contrast(1.08) saturate(1.08)' }} draggable={false} />
+        <img src="images/pharmacy-px.png" alt="Ночная аптека №24: касса, чай в подстаканнике и полка с книгой" className="pixelated absolute inset-0 h-full w-full" style={{ filter: 'contrast(1.08) saturate(1.08)' }} draggable={false} />
         <div className="scene-detail-overlay pointer-events-none absolute inset-0 z-[2]" aria-hidden />
 
         {/* ===== окно выдачи: дождь, улица, посетитель ===== */}
@@ -318,9 +312,76 @@ export function Scene({ state: s, dispatch, musicOn, onOpenRadio, onOpenInventor
           )}
         </Sprite>
 
-        {/* ===== предметы на прилавке ===== */}
-        <Sprite x={24} y={119} w={30} h={16} onClick={() => { audio.bookFlip(); dispatch({ type: 'OPEN_BOOK' }); }} label="Книга провизора" hover="КНИГА ПРОВИЗОРА" tone="text-amber">
-          <Rects rs={BOOK} />
+        {/* ===== кассовый аппарат на прежнем месте книги ===== */}
+        <Deco x={16} y={118} w={38} h={22}>
+          <g className="cash-register-prop">
+            <path d="M1 9 L7 4 L30 5 L37 11 L36 20 L2 21 L0 15 Z" fill="#777966" stroke="#171914" strokeWidth="1.2" />
+            <path d="M3 9 L9 5 L29 6 L34 11 L12 15 Z" fill="#a0a18b" stroke="#32362c" strokeWidth=".8" />
+            <path d="M11 6 L29 7 L28 11 L12 10 Z" fill="#121a16" stroke="#252d24" strokeWidth=".8" />
+            <path d="M13 7 L26 8 L26 10 L13 9 Z" fill="#6ba35c" />
+            <path d="M15 7 L15 9 M18 7 L18 9 M21 8 L21 10 M24 8 L24 10" stroke="#b3d27a" strokeWidth=".6" />
+            <path d="M5 5 L6 1 L13 0 L17 2 L16 6 Z" fill="#777b6e" stroke="#222720" strokeWidth=".8" />
+            <path d="M7 1 L13 1 L14 5 L7 5 Z" fill="#ded6bd" stroke="#786f59" strokeWidth=".5" />
+            <path d="M7 2 L13 2 M8 3 L13 3" stroke="#9e947a" strokeWidth=".5" />
+            <path d="M9 13 L30 15 L32 19 L8 17 Z" fill="#343a32" stroke="#171b17" strokeWidth=".8" />
+            <g stroke="#252923" strokeWidth=".45">
+              <rect x="11" y="13" width="3" height="2" fill="#d2c8a9" />
+              <rect x="15" y="13.5" width="3" height="2" fill="#d2c8a9" />
+              <rect x="19" y="14" width="3" height="2" fill="#d2c8a9" />
+              <rect x="23" y="14.5" width="3" height="2" fill="#d2c8a9" />
+              <rect x="12" y="16" width="3" height="2" fill="#c6b995" />
+              <rect x="16" y="16.3" width="3" height="2" fill="#c6b995" />
+              <rect x="20" y="16.6" width="3" height="2" fill="#b84837" />
+              <rect x="24" y="17" width="3" height="2" fill="#7e9b65" />
+            </g>
+            <path d="M3 19 L35 20 L34 22 L4 22 Z" fill="#4a4b41" stroke="#171914" strokeWidth=".8" />
+            <path d="M8 20 L28 20.5" stroke="#a9a58b" strokeWidth=".6" />
+            <circle cx="30" cy="21" r=".8" fill="#c7b995" stroke="#242820" strokeWidth=".4" />
+            <path d="M2 12 L7 14 M32 12 L35 13" stroke="#d0c8aa" strokeWidth=".6" />
+          </g>
+        </Deco>
+
+        {/* ===== чай в гранёном стакане и металлическом подстаканнике ===== */}
+        <Deco x={137} y={114} w={13} h={22}>
+          <g className="tea-podstakannik-prop">
+            <path d="M10 6 C17 4 17 14 11 14" fill="none" stroke="#aeb2a7" strokeWidth="2" />
+            <path d="M10 7 C14 6 14 12 10.5 12" fill="none" stroke="#555b55" strokeWidth=".8" />
+            <path d="M2 5 L3 14 L5 17 L9 17 L11 14 L12 5 Z" fill="rgba(210,225,222,.18)" stroke="#d1d6ca" strokeWidth=".8" />
+            <path d="M3 7 L10 7 L10 14 L4 14 Z" fill="#a45b20" opacity=".92" />
+            <path d="M3 6 Q7 4 11 6" fill="none" stroke="#e7d2a0" strokeWidth=".8" />
+            <ellipse cx="7" cy="5.5" rx="4.5" ry="1.8" fill="#a9b0a7" stroke="#343a37" strokeWidth=".7" />
+            <ellipse cx="7" cy="5.5" rx="3.3" ry="1" fill="#4a2617" stroke="#d7c6a2" strokeWidth=".5" />
+            <path d="M8.5 5 L10 0.8 L10.8 1.1 L9.5 5.2" fill="#c5c6b8" stroke="#454a43" strokeWidth=".4" />
+            <path d="M2 10 L4 11 L4 16 L10 16 L11 11 L12 10 L11 17 L3 17 Z" fill="#9da49a" stroke="#303832" strokeWidth=".8" />
+            <path d="M3.3 11 L4.6 12.5 L6 11 L7.4 12.5 L9 11 L10.5 12.5" fill="none" stroke="#d3d5c7" strokeWidth=".7" />
+            <path d="M4 13.5 L5.3 14.5 L6.7 13.5 L8 14.5 L9.5 13.5" fill="none" stroke="#535d56" strokeWidth=".6" />
+            <path d="M5 17 L4 19 L10 19 L9 17" fill="#8b9288" stroke="#303832" strokeWidth=".8" />
+            <ellipse cx="7" cy="19" rx="4.2" ry="1.4" fill="#b7b9ac" stroke="#303832" strokeWidth=".7" />
+            <path d="M3.5 19 L10.5 19" stroke="#e0ddca" strokeWidth=".5" />
+            <path d="M4 8 L4.8 13" stroke="#f1ead3" strokeWidth=".6" opacity=".8" />
+          </g>
+        </Deco>
+
+        {/* ===== полка под столом слева; книга провизора хранится здесь ===== */}
+        <Deco x={8} y={140} w={62} h={20}>
+          <g className="pharmacist-shelf-prop">
+            <path d="M1 1 L60 1 L62 4 L0 4 Z" fill="#68472d" stroke="#21180f" strokeWidth="1" />
+            <path d="M2 4 L60 4 L59 18 L3 18 Z" fill="#211a13" stroke="#100e0b" strokeWidth="1" />
+            <path d="M4 5 L58 5 L58 15 L4 15 Z" fill="#33271d" />
+            <path d="M3 4 L7 5 L7 18 L3 18 Z" fill="#785337" stroke="#24190f" strokeWidth=".6" />
+            <path d="M56 5 L60 4 L59 18 L55 18 Z" fill="#64432b" stroke="#24190f" strokeWidth=".6" />
+            <path d="M7 15 L56 15 L60 18 L3 18 Z" fill="#503822" stroke="#23180f" strokeWidth=".7" />
+            <path d="M14 9 L40 8 L45 12 L18 13 Z" fill="#571c25" stroke="#170d12" strokeWidth=".9" />
+            <path d="M14 9 L40 8 L42 9 L16 11 Z" fill="#883039" />
+            <path d="M17 11 L42 10 L45 12 L19 14 Z" fill="#d2c6a4" stroke="#4b3929" strokeWidth=".5" />
+            <path d="M17 11 L19 14 L18 14 L15 11 Z" fill="#35121a" />
+            <path d="M22 9 L23 12 L24 12" fill="none" stroke="#d9b85c" strokeWidth=".8" />
+            <path d="M10 6 L52 6" stroke="#7d6240" strokeWidth=".5" opacity=".6" />
+            <path d="M7 18 L56 18" stroke="#9b744c" strokeWidth=".7" />
+          </g>
+        </Deco>
+        <Sprite x={16} y={146} w={36} h={10} onClick={() => { audio.bookFlip(); dispatch({ type: 'OPEN_BOOK' }); }} label="Книга провизора под столом" hover="КНИГА ПРОВИЗОРА · ПОД СТОЛОМ" tone="text-amber" className="pharmacist-book-shelf">
+          <g />
         </Sprite>
 
         <Sprite x={104} y={123} w={30} h={13} onClick={() => { audio.newspaperRustle(); dispatch({ type: 'OPEN_NEWSPAPER' }); }} label="Газета Вечерний вестник" hover="ГАЗЕТА «ВЕЧЕРНИЙ ВЕСТНИК»" tone="text-bone">
@@ -392,7 +453,7 @@ export function Scene({ state: s, dispatch, musicOn, onOpenRadio, onOpenInventor
         title={s.shuttersOpen ? 'РУБИЛЬНИК: ОПУСТИТЬ СТАВНИ' : 'РУБИЛЬНИК: ПОДНЯТЬ СТАВНИ'}
         onClick={shutterClick}
         className={'shutter-switch hotspot absolute z-[45] ' + (s.siren === 'warning' && s.shuttersOpen ? 'switch-alert' : '')}
-        style={{ left: px(194), top: py(60), width: px(14), height: py(24) }}
+        style={{ left: px(172), top: py(60), width: px(14), height: py(24) }}
       >
         <svg viewBox="0 0 20 30" className="block h-full w-full" shapeRendering="crispEdges" aria-hidden>
           <rect x="1" y="1" width="18" height="28" fill="#111812" stroke="#050806" strokeWidth="1" />

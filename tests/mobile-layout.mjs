@@ -35,6 +35,11 @@ try{
     await page.evaluate(()=>window.__game.dispatch({type:'START_SHIFT',seed:20261229}));
     await page.waitForSelector('.game-scene .shutter-switch');
     await page.waitForFunction(()=>{const img=document.querySelector('.game-scene img');return Boolean(img&&img.complete&&img.naturalWidth>0);},{timeout:15000});
+    // The pharmacist's reference book now opens from the shelf underneath the counter.
+    await page.locator('.pharmacist-book-shelf').click();
+    await page.waitForFunction(()=>window.__game.state().bookOpen===true,{timeout:5000});
+    await page.evaluate(()=>window.__game.dispatch({type:'CLOSE_BOOK'}));
+    await page.waitForFunction(()=>window.__game.state().bookOpen===false,{timeout:5000});
 
     // Confirm the wall switch toggles normally before the emergency begins.
     let open=await page.evaluate(()=>window.__game.state().shuttersOpen);
@@ -87,7 +92,20 @@ try{
       const header=document.querySelector('.game-header'),hud=document.querySelector('.game-hud');
       const scene=document.querySelector('.game-scene'),panel=document.querySelector('.game-panel');
       const switchElement=document.querySelector('.shutter-switch');
+      const switchRect=box(switchElement);
+      const pseudo=getComputedStyle(switchElement,'::after');
+      const pseudoLeft=parseFloat(pseudo.left)||0, pseudoTop=parseFloat(pseudo.top)||0;
+      const pseudoWidth=parseFloat(pseudo.width)||switchRect?.width||0, pseudoHeight=parseFloat(pseudo.height)||switchRect?.height||0;
+      const switchTouch={left:switchRect.left+pseudoLeft,top:switchRect.top+pseudoTop,
+        right:switchRect.left+pseudoLeft+pseudoWidth,bottom:switchRect.top+pseudoTop+pseudoHeight,
+        width:pseudoWidth,height:pseudoHeight};
+      const sceneRect=box(scene);
+      const rightRackStart=sceneRect.left+sceneRect.width*(201/240);
       const switchLabel=document.querySelector('.shutter-switch-label');
+      const cashRegister=document.querySelector('.cash-register-prop');
+      const teaCup=document.querySelector('.tea-podstakannik-prop');
+      const lowerShelf=document.querySelector('.pharmacist-shelf-prop');
+      const shelfBook=document.querySelector('.pharmacist-book-shelf');
       const toast=document.querySelector('.game-scene .anim-toast');
       return {
         viewport:{width:innerWidth,height:innerHeight},
@@ -101,6 +119,12 @@ try{
         sceneHotspots:collisions(Array.from(scene?scene.querySelectorAll('button.hotspot'):[])),
         scene:box(scene),panel:box(panel),
         shutterSwitch:box(switchElement),
+        shutterSwitchTouch:switchTouch,
+        rightRackStart,
+        cashRegister:box(cashRegister),
+        teaCup:box(teaCup),
+        lowerShelf:box(lowerShelf),
+        shelfBook:box(shelfBook),
         shutterSwitchLabel:box(switchLabel),
         warningToast:box(toast),
         warningToastOverlapsSwitch:collides(box(toast),box(switchElement)),
@@ -120,9 +144,15 @@ try{
     if(metrics.sceneHotspots.length)failures.push(size.name+': scene touch zones overlap: '+metrics.sceneHotspots.join(', '));
     if(metrics.warningToastOverlapsSwitch)failures.push(size.name+': alarm text covers the shutter switch');
     if(metrics.warningToastOverlapsSwitchLabel)failures.push(size.name+': alarm text covers the shutter switch label');
-    const minTarget=size.touch?43:20;
-    if(!metrics.shutterSwitch||metrics.shutterSwitch.width<minTarget||metrics.shutterSwitch.height<minTarget)
-      failures.push(size.name+': wall switch target is too small');
+    if(!metrics.cashRegister)failures.push(size.name+': cash register prop is missing');
+    if(!metrics.teaCup)failures.push(size.name+': tea glass and metal podstakannik are missing');
+    if(!metrics.lowerShelf||!metrics.shelfBook)failures.push(size.name+': under-counter shelf/book is missing');
+    if(metrics.shelfBook&&metrics.scene&&metrics.shelfBook.top<metrics.scene.top+metrics.scene.height*(140/160)-1)
+      failures.push(size.name+': pharmacist book is not below the countertop');
+    if(size.touch&&metrics.shutterSwitchTouch&&metrics.shutterSwitchTouch.width<43)
+      failures.push(size.name+': shutter touch area is smaller than 44 CSS px');
+    if(metrics.shutterSwitchTouch&&metrics.rightRackStart&&metrics.shutterSwitchTouch.right>metrics.rightRackStart-1)
+      failures.push(size.name+': shutter touch area reaches the right pharmacy rack');
     if(size.mode==='portrait'&&metrics.panel&&metrics.scene&&metrics.panel.top<metrics.scene.bottom-1)
       failures.push(size.name+': panel overlaps scene vertically');
     if(size.mode==='landscape'&&metrics.panel&&metrics.scene&&metrics.panel.left<metrics.scene.right-1)

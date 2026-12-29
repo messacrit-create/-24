@@ -307,7 +307,19 @@ button:focus-visible { box-shadow: 0 0 0 2px #07080a, 0 0 0 4px #f0b428, 3px 3px
   0%,100% { filter:drop-shadow(0 0 1px rgba(255,46,69,.15)); }
   50% { filter:drop-shadow(0 0 5px rgba(255,46,69,.9)); }
 }
-@media (pointer:coarse) { .shutter-switch { min-width:44px; min-height:44px; } }
+@media (pointer:coarse) {
+  /* Видимый рычаг остаётся компактным, зона касания 44px расширяется только влево. */
+  .shutter-switch { min-width:0; min-height:0; }
+  .shutter-switch::after {
+    content:"";
+    position:absolute;
+    left:-6px;
+    top:-7px;
+    width:44px;
+    height:44px;
+    background:transparent;
+  }
+}
 
 @media (max-width:640px) {
   .game-header {

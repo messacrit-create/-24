@@ -3,7 +3,7 @@ name: Build Windows installer
 on:
   workflow_dispatch:
   push:
-    branches: [main, feature/1.1-shutters-endless-mode, feature/1.1.1-occult-book-music, feature/1.1.2-backpack-book-potato, feature/1.2.0-ritual-ending, feature/1.3.0-ritual-cutscene-items, feature/1.3.0-story-ui-polish, audit/1.3.0-story-visual-polish, release/1.3.1-larisa-bandits-note, release/1.3.2-reading-pause-polish, release/1.3.3-music-and-endings-audit, release/1.3.4-bandits-after-larisa-letter, release/1.3.5-wall-switch-mobile-polish, release/1.3.6-alert-safe-switch-position]
+    branches: [main, feature/1.1-shutters-endless-mode, feature/1.1.1-occult-book-music, feature/1.1.2-backpack-book-potato, feature/1.2.0-ritual-ending, feature/1.3.0-ritual-cutscene-items, feature/1.3.0-story-ui-polish, audit/1.3.0-story-visual-polish, release/1.3.1-larisa-bandits-note, release/1.3.2-reading-pause-polish, release/1.3.3-music-and-endings-audit, release/1.3.4-bandits-after-larisa-letter, release/1.3.5-wall-switch-mobile-polish, release/1.3.6-alert-safe-switch-position, release/1.3.7-counter-cash-tea-shelf]
     paths:
       - 'package.json'
       - 'package-lock.json'
@@ -37,13 +37,13 @@ jobs:
           npx playwright install chromium
       - name: Build web preview for responsive QA
         run: npm run build
-      - name: Check alert and shutter layout on phones and desktop
+      - name: Check counter props and shutter clearances on phones and desktop
         run: node tests/mobile-layout.mjs
       - name: Upload mobile layout screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Apteka-24-Night-Shift-1.3.6-Alert-Previews
+          name: Apteka-24-Night-Shift-1.3.7-Scene-Previews
           path: artifacts/mobile-preview/*.png
           if-no-files-found: warn
           retention-days: 7
@@ -52,7 +52,7 @@ jobs:
       - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
-          name: Apteka-24-Night-Shift-1.3.6-Windows-x64
+          name: Apteka-24-Night-Shift-1.3.7-Windows-x64
           path: release/*.exe
           if-no-files-found: error
           retention-days: 30
