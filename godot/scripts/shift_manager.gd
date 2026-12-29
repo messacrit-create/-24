@@ -160,10 +160,16 @@ func _build_queue() -> void:
 					short_reason = "неверная личная печать"
 		var first_name: String = FIRST_NAMES[rng.randi_range(0, FIRST_NAMES.size() - 1)]
 		var surname: String = SURNAMES[rng.randi_range(0, SURNAMES.size() - 1)]
-		var patient := "%s %s %s.%s." % [surname, first_name.substr(0, 1), "А", "В"]
+		var initials: Array[String] = ["А", "В", "Г", "Д", "Е", "И", "К", "Л", "М", "Н", "О", "П", "Р", "С", "Т", "Ф"]
+		var patient := "%s %s.%s." % [surname, initials[rng.randi_range(0, initials.size() - 1)], initials[rng.randi_range(0, initials.size() - 1)]]
 		var visitor_name := "%s %s" % [first_name, surname]
 		var palette: Array[String] = ["#394b50","#57443a","#475044","#4d3e50","#6a5540","#344b5a"]
 		var clothes_color: String = palette[rng.randi_range(0, palette.size() - 1)]
+		var skin_palette: Array[String] = ["#c59b7a", "#a97760", "#d0a58a", "#8d604e", "#d5b39a"]
+		var hair_palette: Array[String] = ["#241f1c", "#49372d", "#71614b", "#a08a69", "#343b3c"]
+		var hat_palette: Array[String] = ["none", "kepka", "ushanka", "hood", "platok", "petushok"]
+		var expression_palette: Array[String] = ["tired", "angry", "shifty", "wide", "dead", "smirk"]
+		var hair_style_palette: Array[String] = ["short", "bald", "long", "bob", "curly"]
 		var greeting: Array[String] = ["Доброй ночи. Мне бы по рецепту…","Здравствуйте. Врач сказал забрать сегодня.","Долго ещё? На улице холодно.","Тише говорите. Тут стены тонкие."]
 		var line: String = greeting[rng.randi_range(0, greeting.size() - 1)]
 		queue.append({
@@ -183,6 +189,16 @@ func _build_queue() -> void:
 			"short_reason": short_reason,
 			"greeting": line,
 			"clothes_color": clothes_color,
+			"skin_color": skin_palette[rng.randi_range(0, skin_palette.size() - 1)],
+			"hair_color": hair_palette[rng.randi_range(0, hair_palette.size() - 1)],
+			"hat_type": hat_palette[rng.randi_range(0, hat_palette.size() - 1)],
+			"expression": expression_palette[rng.randi_range(0, expression_palette.size() - 1)],
+			"hair_type": hair_style_palette[rng.randi_range(0, hair_style_palette.size() - 1)],
+			"age": ["young", "mid", "old"][rng.randi_range(0, 2)],
+			"facial": ["none", "stubble", "mustache", "beard"][rng.randi_range(0, 3)],
+			"glasses": rng.randf() < 0.22,
+			"scar": rng.randf() < 0.12,
+			"accent_color": ["#8a2a3a", "#c8b890", "#3a6a7a", "#a08030"][rng.randi_range(0, 3)],
 			"patience": patience_limit
 		})
 
@@ -315,6 +331,9 @@ func get_clock() -> String:
 	var hour := (22 + floori(float(minutes) / 60.0)) % 24
 	var minute := minutes % 60
 	return "%02d:%02d" % [hour, minute]
+
+func get_current_appearance() -> Dictionary:
+	return current if not current.is_empty() else {}
 
 func get_current_text() -> String:
 	if current.is_empty():
