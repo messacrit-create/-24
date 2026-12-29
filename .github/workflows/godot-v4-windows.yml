@@ -113,6 +113,21 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (!(Test-Path "build/installer/Apteka24-Setup-4.0.0.exe")) { throw "Installer output missing" }
 
+      - name: Test silent install and uninstall
+        shell: pwsh
+        run: |
+          $setup = "build/installer/Apteka24-Setup-4.0.0.exe"
+          $installDir = Join-Path $env:RUNNER_TEMP "Apteka24-Installer-SmokeTest"
+          & $setup /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "/DIR=$installDir"
+          if ($LASTEXITCODE -ne 0) { throw "Silent installer returned exit code $LASTEXITCODE" }
+          $installedExe = Join-Path $installDir "Apteka24.exe"
+          if (!(Test-Path $installedExe)) { throw "Installed game executable was not found" }
+          if ((Get-Item $installedExe).Length -lt 1000000) { throw "Installed game executable is unexpectedly small" }
+          $uninstaller = Join-Path $installDir "unins000.exe"
+          if (!(Test-Path $uninstaller)) { throw "Uninstaller was not created" }
+          & $uninstaller /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
+          if ($LASTEXITCODE -ne 0) { throw "Silent uninstaller returned exit code $LASTEXITCODE" }
+
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
