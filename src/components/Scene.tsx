@@ -199,6 +199,9 @@ export function Scene({ state: s, dispatch, musicOn, onOpenRadio, onOpenInventor
   const warnStage = s.siren === 'warning' ? (s.warningLeft > s.warningSeconds * 0.66 ? 0 : s.warningLeft > s.warningSeconds * 0.33 ? 1 : 2) : -1;
   // иногда у фонаря кто-то просто стоит и смотрит
   const watcher = s.siren === 'off' && !v && s.shuttersOpen && Math.floor(s.now / 5) % 13 === 7;
+  // Непостоянные аномалии: короткие визуальные следы между визитами.
+  const anomalySlot = Math.floor(s.now / 38) % 4;
+  const anomalyVisible = s.now > 24 && s.now % 38 > 30 && s.siren === 'off' && s.shuttersOpen && !v && !ritualCutscene;
   // на девятой секунде осады в ставни бьют ладонью — след остаётся до утра
   const handprint = s.sirenIdx > 1 || (s.sirenIdx === 1 && (s.siren === 'off' || (s.siren === 'siege' && s.siegeLeft < 22)));
   const visitorKey = useMemo(() => (s.current ? `${s.current.id}-${s.current.arrivedAt}` : ''), [s.current]);
@@ -219,6 +222,37 @@ export function Scene({ state: s, dispatch, musicOn, onOpenRadio, onOpenInventor
       <div className={`absolute inset-0 ${flicker ? 'flicker-scene' : 'idle-flicker'}`} style={breach ? { filter: 'saturate(.5) brightness(.8)' } : undefined}>
         <img src="images/pharmacy-px.png" alt="Ночная аптека №24" className="pixelated absolute inset-0 h-full w-full" style={{ filter: 'contrast(1.08) saturate(1.08)' }} draggable={false} />
         <div className="scene-detail-overlay pointer-events-none absolute inset-0 z-[2]" aria-hidden />
+        {anomalyVisible && (
+          <svg className="pointer-events-none absolute inset-0 z-[4] anim-anomaly" viewBox="0 0 240 160" shapeRendering="crispEdges" aria-hidden>
+            {anomalySlot === 0 && <g opacity=".62">
+              <rect x="106" y="46" width="18" height="42" fill="#030506" />
+              <rect x="109" y="39" width="12" height="9" fill="#030506" />
+              <rect x="110" y="50" width="3" height="2" fill="#e7f5d9" />
+              <rect x="118" y="50" width="3" height="2" fill="#e7f5d9" />
+              <rect x="103" y="86" width="25" height="2" fill="#030506" />
+            </g>}
+            {anomalySlot === 1 && <g opacity=".55" fill="#030506">
+              <rect x="210" y="40" width="8" height="39" />
+              <rect x="206" y="47" width="16" height="7" />
+              <rect x="198" y="53" width="11" height="3" />
+              <rect x="214" y="35" width="5" height="7" />
+              <rect x="205" y="77" width="18" height="2" />
+            </g>}
+            {anomalySlot === 2 && <g opacity=".5" fill="#020304">
+              <rect x="14" y="130" width="62" height="5" />
+              <rect x="22" y="124" width="38" height="7" />
+              <rect x="29" y="120" width="23" height="5" />
+              <rect x="8" y="135" width="77" height="2" />
+            </g>}
+            {anomalySlot === 3 && <g opacity=".58">
+              <rect x="175" y="99" width="17" height="38" fill="#030506" />
+              <rect x="178" y="91" width="11" height="10" fill="#030506" />
+              <rect x="179" y="103" width="2" height="2" fill="#d9e8d2" />
+              <rect x="186" y="103" width="2" height="2" fill="#d9e8d2" />
+              <rect x="168" y="136" width="30" height="2" fill="#030506" />
+            </g>}
+          </svg>
+        )}
 
         {/* ===== окно выдачи: дождь, улица, посетитель ===== */}
         <svg
