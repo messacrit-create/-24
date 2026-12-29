@@ -1,9 +1,9 @@
 {
   "name": "pharmacy-24",
   "private": true,
-  "version": "1.3.2",
+  "version": "1.3.3",
   "author": "Воронин Дмитрий",
-  "description": "Аптека 24 — Ночная смена 1.3.2. Автор идеи: Воронин Дмитрий.",
+  "description": "Аптека 24 — Ночная смена 1.3.3. Автор идеи: Воронин Дмитрий.",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -34,7 +34,7 @@
   "main": "electron-main.cjs",
   "build": {
     "appId": "com.messacrit.pharmacy24.nightshift11",
-    "productName": "Аптека 24 — Ночная смена 1.3.2",
+    "productName": "Аптека 24 — Ночная смена 1.3.3",
     "copyright": "Автор идеи: Воронин Дмитрий",
     "directories": {
       "output": "release"
@@ -55,7 +55,7 @@
           ]
         }
       ],
-      "artifactName": "Apteka-24-Night-Shift-1.3.2-Setup.${ext}"
+      "artifactName": "Apteka-24-Night-Shift-1.3.3-Setup.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -63,7 +63,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Аптека 24 — Ночная смена 1.3.2",
+      "shortcutName": "Аптека 24 — Ночная смена 1.3.3",
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
       "installerHeaderIcon": "build/icon.ico",
