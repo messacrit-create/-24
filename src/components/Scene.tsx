@@ -392,7 +392,7 @@ export function Scene({ state: s, dispatch, musicOn, onOpenRadio, onOpenInventor
         title={s.shuttersOpen ? 'РУБИЛЬНИК: ОПУСТИТЬ СТАВНИ' : 'РУБИЛЬНИК: ПОДНЯТЬ СТАВНИ'}
         onClick={shutterClick}
         className={'shutter-switch hotspot absolute z-[45] ' + (s.siren === 'warning' && s.shuttersOpen ? 'switch-alert' : '')}
-        style={{ left: px(194), top: py(46), width: px(14), height: py(24) }}
+        style={{ left: px(194), top: py(60), width: px(14), height: py(24) }}
       >
         <svg viewBox="0 0 20 30" className="block h-full w-full" shapeRendering="crispEdges" aria-hidden>
           <rect x="1" y="1" width="18" height="28" fill="#111812" stroke="#050806" strokeWidth="1" />

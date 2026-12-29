@@ -87,6 +87,7 @@ try{
       const header=document.querySelector('.game-header'),hud=document.querySelector('.game-hud');
       const scene=document.querySelector('.game-scene'),panel=document.querySelector('.game-panel');
       const switchElement=document.querySelector('.shutter-switch');
+      const switchLabel=document.querySelector('.shutter-switch-label');
       const toast=document.querySelector('.game-scene .anim-toast');
       return {
         viewport:{width:innerWidth,height:innerHeight},
@@ -100,8 +101,10 @@ try{
         sceneHotspots:collisions(Array.from(scene?scene.querySelectorAll('button.hotspot'):[])),
         scene:box(scene),panel:box(panel),
         shutterSwitch:box(switchElement),
+        shutterSwitchLabel:box(switchLabel),
         warningToast:box(toast),
-        warningToastOverlapsSwitch:collides(box(toast),box(switchElement))
+        warningToastOverlapsSwitch:collides(box(toast),box(switchElement)),
+        warningToastOverlapsSwitchLabel:collides(box(toast),box(switchLabel))
       };
     });
 
@@ -116,6 +119,7 @@ try{
     if(metrics.panelButtons.length)failures.push(size.name+': panel buttons overlap: '+metrics.panelButtons.join(', '));
     if(metrics.sceneHotspots.length)failures.push(size.name+': scene touch zones overlap: '+metrics.sceneHotspots.join(', '));
     if(metrics.warningToastOverlapsSwitch)failures.push(size.name+': alarm text covers the shutter switch');
+    if(metrics.warningToastOverlapsSwitchLabel)failures.push(size.name+': alarm text covers the shutter switch label');
     const minTarget=size.touch?43:20;
     if(!metrics.shutterSwitch||metrics.shutterSwitch.width<minTarget||metrics.shutterSwitch.height<minTarget)
       failures.push(size.name+': wall switch target is too small');
