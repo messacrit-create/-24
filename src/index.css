@@ -296,7 +296,7 @@ button:focus-visible { box-shadow: 0 0 0 2px #07080a, 0 0 0 4px #f0b428, 3px 3px
 .shutter-lever { transform-box:view-box; transform-origin:10px 16.2px; transition:transform .32s steps(7); }
 .shutter-switch.switch-alert svg { animation:switchAlert .7s steps(2) infinite; }
 .shutter-switch-label {
-  position:absolute; left:50%; top:-13px; transform:translateX(-50%);
+  position:absolute; left:50%; top:auto; bottom:-13px; transform:translateX(-50%);
   padding:2px 4px; border:1px solid #050806; background:rgba(7,8,10,.94);
   color:#dcd6b8; font:700 7px/1.2 "Roboto Mono",monospace;
   letter-spacing:.06em; white-space:nowrap; opacity:0; pointer-events:none;

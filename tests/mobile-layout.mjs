@@ -98,7 +98,7 @@ try{
       const register=document.querySelector('.scene-cash-register');
       const tea=document.querySelector('.scene-tea-podstakannik');
       const shelf=document.querySelector('.scene-under-counter-shelf');
-      const book=document.querySelector('[aria-label="Книга провизора на полке под прилавком слева"]');
+      const book=document.querySelector('[aria-label="Книга провизора на полке под прилавком"]');
       const newspaper=document.querySelector('[aria-label="Газета Вечерний вестник"]');
       const heart=document.querySelector('[aria-label="Сердце на прилавке"]');
       const phone=document.querySelector('[aria-label="Телефон"]');
@@ -121,7 +121,7 @@ try{
         shutterSwitchLabel:box(switchLabel),
         switchSceneUnits:sceneUnits(box(switchElement)),
         switchTouchTarget:pseudoTarget,
-        switchBelowClock:!!sceneUnits(box(switchElement))&&sceneUnits(box(switchElement)).top>=42,
+        switchBelowClock:!!sceneUnits(box(switchElement))&&sceneUnits(box(switchElement)).top>=48,
         switchClearOfWindow:!!sceneUnits(box(switchElement))&&sceneUnits(box(switchElement)).left>=177,
         switchClearOfRightShelf:!!sceneUnits(box(switchElement))&&sceneUnits(box(switchElement)).right<=200,
         register:sceneUnits(box(register)),
