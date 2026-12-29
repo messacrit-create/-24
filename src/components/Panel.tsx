@@ -219,6 +219,7 @@ export function Panel({
         </div>
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
+          {s.campaign && <div className="mb-3 border-2 border-amber/60 bg-[#211807] px-3 py-2"><div className="font-display text-[8px] text-amber">СЮЖЕТНАЯ КАМПАНИЯ · ГЛАВА {s.chapter} ИЗ 3</div><div className="mt-1 text-[16px] text-bone">{s.chapter === 1 ? 'Ночная смена' : s.chapter === 2 ? 'Больница №13' : 'Последняя дверь'}</div></div>}
           <InvestigationBoard state={s} />
           <div className="border-2 border-vein bg-moss p-3">
             <div className="font-display text-[8px] leading-[1.6] text-amber">ПРАВИЛА ЛАРИСЫ</div>
