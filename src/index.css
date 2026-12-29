@@ -250,3 +250,40 @@ button:focus-visible { box-shadow: 0 0 0 2px #07080a, 0 0 0 4px #f0b428, 3px 3px
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* v1.3.2: читаемые режимы чтения — отдельная пауза для газеты и чёрной книги. */
+.reading-modal-backdrop {
+  background:
+    radial-gradient(ellipse at 50% 35%, rgba(35, 48, 37, .42), transparent 58%),
+    rgba(2, 4, 4, .96);
+  backdrop-filter: blur(3px);
+}
+.reading-paper {
+  isolation: isolate;
+  box-shadow: 0 0 0 1px rgba(240, 180, 40, .12), 0 18px 70px rgba(0, 0, 0, .78), 8px 8px 0 rgba(0, 0, 0, .62);
+}
+.reading-paper::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid rgba(110, 82, 48, .24);
+  pointer-events: none;
+  z-index: 3;
+}
+.reading-pause-stamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #a82431;
+  background: rgba(72, 10, 18, .92);
+  color: #ffd5d8;
+  padding: 4px 7px;
+  font: 700 8px/1.35 "Roboto Mono", monospace;
+  letter-spacing: .12em;
+  box-shadow: 2px 2px 0 rgba(0,0,0,.45);
+}
+@media (max-width: 640px) {
+  .reading-pause-stamp { font-size: 7px; letter-spacing: .06em; }
+  .reading-paper::after { inset: 3px; }
+}
