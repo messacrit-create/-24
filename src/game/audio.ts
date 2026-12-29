@@ -40,9 +40,10 @@ class AudioEngine {
       }
       this.music.attach(this.ctx, this.master, this.noiseBuf);
       this.music.setEnabled(this.musicEnabled);
+      if (this.paused && !this.keepMusicDuringPause) void this.ctx.suspend();
     }
-    // Пауза смены больше не приостанавливает AudioContext: планировщик музыки должен жить.
-    if (this.ctx.state === 'suspended') void this.ctx.resume();
+    // В обычной паузе контекст остаётся остановленным; при чтении можно продолжать радио.
+    if (this.ctx.state === 'suspended' && (!this.paused || this.keepMusicDuringPause)) void this.ctx.resume();
     return this.ctx;
   }
 
