@@ -27,7 +27,7 @@ export function ReferenceBookModal({ state: s, dispatch }: { state: GameState; d
       <div className="mb-2 mt-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-2 border-2 border-vein bg-pine px-3 py-2" onClick={e => e.stopPropagation()}>
         <div>
           <div className="font-display text-[8px] leading-[1.6] text-amber">КНИГА ПРОВИЗОРА · ГБ №13</div>
-          <div className="text-[16px] text-fog">Пока Книга открыта, рецепт посетителя не виден — запоминайте приметы.</div>
+          <div className="text-[16px] text-fog">Время смены и терпение посетителя продолжают идти — запоминайте приметы.</div>
         </div>
         <div className="flex items-center gap-2.5">
           {patienceLeft !== null && (
