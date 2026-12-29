@@ -39,6 +39,8 @@ export interface GameState {
   elapsed: number; // время смены (может замереть на 05:59)
   now: number;     // реальные секунды с начала смены (для таймеров)
   paused: boolean;
+  /** Предыдущее состояние паузы на время чтения газеты/чёрной книги; Книга провизора исключение. */
+  readingPauseReturn: boolean | null;
   karma: number;
   karmaFlash: { id: number; delta: number; until: number } | null;
   toast: { id: number; title: string; sub?: string; tone: Tone; until: number } | null;
@@ -149,7 +151,7 @@ let uid = Math.floor(Date.now() % 1e8);
 export function baseState(): GameState {
   return {
     phase: 'menu', difficulty: 'd8m', shiftSeconds: 480, endlessMode: false, karmaFloor: -50, warningSeconds: 8,
-    introPage: 0, elapsed: 0, now: 0, paused: false,
+    introPage: 0, elapsed: 0, now: 0, paused: false, readingPauseReturn: null,
     karma: 0, karmaFlash: null, toast: null,
     shuttersOpen: true, shuttersDamage: 0, repairPhoneOpen: false, repairDigits: '', siren: 'off', warningLeft: 0, siegeLeft: 0,
     phone: 'idle', phoneTimer: 0, phoneDone: false, glitchUntil: 0,
@@ -267,9 +269,11 @@ export function reducer(s: GameState, a: Action): GameState {
         prevNames: s.prevNames,
       };
     case 'LOAD':
-      return { ...baseState(), ...a.state, paused: true, bookOpen: false, newspaperOpen: false, pathologyBookOpen: false };
+      return { ...baseState(), ...a.state, paused: true, readingPauseReturn: null, bookOpen: false, newspaperOpen: false, pathologyBookOpen: false };
     case 'SET_PAUSE':
       if (s.phase !== 'shift') return s;
+      // Чтение газеты/чёрной книги удерживает паузу: клавиша P не должна случайно возобновить смену.
+      if (s.readingPauseReturn !== null && !a.value) return s;
       return { ...s, paused: a.value };
     case 'SET_TAB':
       return { ...s, tab: a.tab, journalNew: a.tab === 'journal' ? false : s.journalNew };
@@ -278,7 +282,8 @@ export function reducer(s: GameState, a: Action): GameState {
       if (s.phase !== 'shift') return s;
       const activeRx = s.current ? s.shiftRxs[s.current.id] : undefined;
       return {
-        ...s, bookOpen: true, newspaperOpen: false,
+        ...s, paused: s.readingPauseReturn ?? s.paused, readingPauseReturn: null,
+        bookOpen: true, newspaperOpen: false, pathologyBookOpen: false,
         bookTab: a.tab ?? s.bookTab,
         bookMedId: a.medId ?? activeRx?.medId ?? s.bookMedId,
       };
@@ -289,14 +294,14 @@ export function reducer(s: GameState, a: Action): GameState {
       return { ...s, bookTab: a.tab ?? s.bookTab, bookMedId: a.medId ?? s.bookMedId };
     case 'OPEN_NEWSPAPER':
       if (s.phase !== 'shift') return s;
-      return { ...s, newspaperOpen: true, newspaperRead: true, bookOpen: false, pathologyBookOpen: false };
+      return { ...s, paused: true, readingPauseReturn: s.readingPauseReturn ?? s.paused, newspaperOpen: true, newspaperRead: true, bookOpen: false, pathologyBookOpen: false };
     case 'CLOSE_NEWSPAPER':
-      return { ...s, newspaperOpen: false };
+      return { ...s, paused: s.readingPauseReturn ?? s.paused, readingPauseReturn: null, newspaperOpen: false };
     case 'OPEN_PATHOLOGY_BOOK':
       if (s.phase !== 'shift') return s;
-      return { ...s, pathologyBookOpen: true, bookOpen: false, newspaperOpen: false };
+      return { ...s, paused: true, readingPauseReturn: s.readingPauseReturn ?? s.paused, pathologyBookOpen: true, bookOpen: false, newspaperOpen: false };
     case 'CLOSE_PATHOLOGY_BOOK':
-      return { ...s, pathologyBookOpen: false };
+      return { ...s, paused: s.readingPauseReturn ?? s.paused, readingPauseReturn: null, pathologyBookOpen: false };
     case 'DISMISS_MISTAKE':
       return checkKarma({ ...s, mistakeReveal: null });
 
