@@ -10,6 +10,8 @@ type Stopper = () => void;
 class AudioEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
+  /** Шина эффектов: её можно приглушить на паузе, не затрагивая радиомузыку. */
+  private effects: GainNode | null = null;
   private noiseBuf: AudioBuffer | null = null;
   private loops = new Map<string, Stopper>();
   private timers: number[] = [];
@@ -24,6 +26,9 @@ class AudioEngine {
       this.master = this.ctx.createGain();
       this.master.gain.value = this.muted ? 0 : 0.85;
       this.master.connect(this.ctx.destination);
+      this.effects = this.ctx.createGain();
+      this.effects.gain.value = this.paused ? 0 : 1;
+      this.effects.connect(this.master);
       const len = this.ctx.sampleRate * 2;
       this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
       const d = this.noiseBuf.getChannelData(0);
@@ -36,17 +41,20 @@ class AudioEngine {
       this.music.attach(this.ctx, this.master, this.noiseBuf);
       this.music.setEnabled(this.musicEnabled);
     }
-    if (this.ctx.state === 'suspended' && !this.paused) void this.ctx.resume();
+    // Пауза смены больше не приостанавливает AudioContext: планировщик музыки должен жить.
+    if (this.ctx.state === 'suspended') void this.ctx.resume();
     return this.ctx;
   }
 
   private paused = false;
-  /* пауза смены: звук и музыка замирают вместе с игрой */
+  /* Пауза смены приглушает игровые эффекты, но музыка радио продолжает звучать. */
   setPaused(p: boolean) {
     this.paused = p;
-    if (!this.ctx) return;
-    if (p) void this.ctx.suspend();
-    else void this.ctx.resume();
+    if (!this.ctx || !this.effects) return;
+    const now = this.ctx.currentTime;
+    this.effects.gain.cancelScheduledValues(now);
+    this.effects.gain.setTargetAtTime(p ? 0 : 1, now, 0.035);
+    if (this.ctx.state === 'suspended') void this.ctx.resume();
   }
 
   setMusicEnabled(on: boolean) {
@@ -96,7 +104,7 @@ class AudioEngine {
     }
   }
 
-  private out(): GainNode { this.ensure(); return this.master!; }
+  private out(): GainNode { this.ensure(); return this.effects!; }
   private now() { return this.ensure().currentTime; }
 
   private noiseSrc(): AudioBufferSourceNode {
