@@ -86,9 +86,26 @@ try{
       };
       const header=document.querySelector('.game-header'),hud=document.querySelector('.game-hud');
       const scene=document.querySelector('.game-scene'),panel=document.querySelector('.game-panel');
+      const sceneRect=box(scene);
+      const sceneUnits=rect=>rect&&sceneRect?{
+        left:(rect.left-sceneRect.left)/sceneRect.width*240,
+        top:(rect.top-sceneRect.top)/sceneRect.height*160,
+        right:(rect.right-sceneRect.left)/sceneRect.width*240,
+        bottom:(rect.bottom-sceneRect.top)/sceneRect.height*160
+      }:null;
       const switchElement=document.querySelector('.shutter-switch');
       const switchLabel=document.querySelector('.shutter-switch-label');
+      const register=document.querySelector('.scene-cash-register');
+      const tea=document.querySelector('.scene-tea-podstakannik');
+      const shelf=document.querySelector('.scene-under-counter-shelf');
+      const book=document.querySelector('[aria-label="Книга провизора на полке под прилавком слева"]');
+      const newspaper=document.querySelector('[aria-label="Газета Вечерний вестник"]');
+      const heart=document.querySelector('[aria-label="Сердце на прилавке"]');
+      const phone=document.querySelector('[aria-label="Телефон"]');
+      const backpack=document.querySelector('[aria-label="Рюкзак Даниила"]');
       const toast=document.querySelector('.game-scene .anim-toast');
+      const switchPseudo=getComputedStyle(switchElement,'::after');
+      const pseudoTarget={width:parseFloat(switchPseudo.width)||0,height:parseFloat(switchPseudo.height)||0};
       return {
         viewport:{width:innerWidth,height:innerHeight},
         documentWidth:Math.max(document.documentElement.scrollWidth,document.body.scrollWidth),
@@ -99,9 +116,23 @@ try{
         hudItems:collisions(Array.from(hud?hud.children:[])),
         panelButtons:collisions(Array.from(panel?panel.querySelectorAll('button'):[])),
         sceneHotspots:collisions(Array.from(scene?scene.querySelectorAll('button.hotspot'):[])),
-        scene:box(scene),panel:box(panel),
+        scene:sceneRect,panel:box(panel),
         shutterSwitch:box(switchElement),
         shutterSwitchLabel:box(switchLabel),
+        switchSceneUnits:sceneUnits(box(switchElement)),
+        switchTouchTarget:pseudoTarget,
+        switchBelowClock:!!sceneUnits(box(switchElement))&&sceneUnits(box(switchElement)).top>=42,
+        switchClearOfWindow:!!sceneUnits(box(switchElement))&&sceneUnits(box(switchElement)).left>=177,
+        switchClearOfRightShelf:!!sceneUnits(box(switchElement))&&sceneUnits(box(switchElement)).right<=200,
+        register:sceneUnits(box(register)),
+        tea:sceneUnits(box(tea)),
+        underCounterShelf:sceneUnits(box(shelf)),
+        lowerShelfBook:sceneUnits(box(book)),
+        registerOverlapsHeart:collides(box(register),box(heart)),
+        registerOverlapsNewspaper:collides(box(register),box(newspaper)),
+        teaOverlapsPhone:collides(box(tea),box(phone)),
+        teaOverlapsBackpack:collides(box(tea),box(backpack)),
+        bookInsideShelf:!!box(book)&&!!box(shelf)&&box(book).left>=box(shelf).left&&box(book).right<=box(shelf).right&&box(book).top>=box(shelf).top&&box(book).bottom<=box(shelf).bottom,
         warningToast:box(toast),
         warningToastOverlapsSwitch:collides(box(toast),box(switchElement)),
         warningToastOverlapsSwitchLabel:collides(box(toast),box(switchLabel))
@@ -120,9 +151,18 @@ try{
     if(metrics.sceneHotspots.length)failures.push(size.name+': scene touch zones overlap: '+metrics.sceneHotspots.join(', '));
     if(metrics.warningToastOverlapsSwitch)failures.push(size.name+': alarm text covers the shutter switch');
     if(metrics.warningToastOverlapsSwitchLabel)failures.push(size.name+': alarm text covers the shutter switch label');
-    const minTarget=size.touch?43:20;
-    if(!metrics.shutterSwitch||metrics.shutterSwitch.width<minTarget||metrics.shutterSwitch.height<minTarget)
-      failures.push(size.name+': wall switch target is too small');
+    if(!metrics.switchBelowClock)failures.push(size.name+': switch is not below the wall clock');
+    if(!metrics.switchClearOfWindow)failures.push(size.name+': switch overlaps the window frame');
+    if(!metrics.switchClearOfRightShelf)failures.push(size.name+': switch overlaps the right shelving unit');
+    if(size.touch&&(!metrics.switchTouchTarget||metrics.switchTouchTarget.width<44||metrics.switchTouchTarget.height<44))
+      failures.push(size.name+': invisible switch touch area is below 44x44 CSS px');
+    if(!metrics.register||!metrics.tea||!metrics.underCounterShelf||!metrics.lowerShelfBook)
+      failures.push(size.name+': a new counter prop or under-counter book is missing');
+    if(metrics.registerOverlapsHeart)failures.push(size.name+': cash register overlaps the heart tray');
+    if(metrics.registerOverlapsNewspaper)failures.push(size.name+': cash register overlaps the newspaper');
+    if(metrics.teaOverlapsPhone||metrics.teaOverlapsBackpack)
+      failures.push(size.name+': tea glass overlaps the phone or backpack');
+    if(!metrics.bookInsideShelf)failures.push(size.name+': pharmacist book is not inside the under-counter shelf');
     if(size.mode==='portrait'&&metrics.panel&&metrics.scene&&metrics.panel.top<metrics.scene.bottom-1)
       failures.push(size.name+': panel overlaps scene vertically');
     if(size.mode==='landscape'&&metrics.panel&&metrics.scene&&metrics.panel.left<metrics.scene.right-1)

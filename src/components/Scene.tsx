@@ -53,11 +53,11 @@ const PHONE: R[] = [
 ];
 
 const BOOK: R[] = [
-  [2, 1, 27, 1, OUT], [1, 2, 29, 12, OUT], [2, 14, 27, 1, OUT],
-  [2, 2, 27, 5, '#5a1820'], [2, 2, 27, 1, '#8a3038'], [20, 3, 9, 4, '#3e0e16'],
-  [13, 3, 2, 3, '#e0b040'], [12, 4, 4, 1, '#e0b040'],
-  [3, 7, 26, 5, '#cfc4a0'], [3, 9, 26, 1, '#9a906e'], [3, 11, 26, 1, '#9a906e'],
-  [2, 12, 27, 2, '#3e0e16'], [1, 3, 2, 10, '#3a0c14'], [21, 12, 2, 4, '#e02840'],
+  [2, 1, 26, 1, OUT], [1, 2, 28, 7, OUT],
+  [2, 2, 26, 3, '#5a1820'], [2, 2, 26, 1, '#8a3038'], [19, 3, 8, 2, '#3e0e16'],
+  [12, 3, 2, 3, '#e0b040'], [11, 4, 4, 1, '#e0b040'],
+  [3, 5, 24, 3, '#cfc4a0'], [4, 6, 22, 1, '#9a906e'],
+  [2, 9, 26, 1, '#3e0e16'], [1, 3, 2, 6, '#3a0c14'], [21, 7, 2, 2, '#e02840'],
 ];
 
 const NEWS: R[] = [
@@ -131,9 +131,9 @@ const RAIN: R[] = (() => {
   return rs;
 })();
 
-function Deco({ x, y, w, h, children }: { x: number; y: number; w: number; h: number; children: ReactNode }) {
+function Deco({ x, y, w, h, children, className = '' }: { x: number; y: number; w: number; h: number; children: ReactNode; className?: string }) {
   return (
-    <svg className="pointer-events-none absolute" viewBox={`0 0 ${w} ${h}`} shapeRendering="crispEdges" style={{ left: px(x), top: py(y), width: px(w), height: py(h) }} aria-hidden>
+    <svg className={`pointer-events-none absolute ${className}`} viewBox={`0 0 ${w} ${h}`} shapeRendering="crispEdges" style={{ left: px(x), top: py(y), width: px(w), height: py(h) }} aria-hidden>
       {children}
     </svg>
   );
@@ -293,6 +293,20 @@ export function Scene({ state: s, dispatch, musicOn, onOpenRadio, onOpenInventor
         <Deco x={22} y={25} w={20} h={26}><Rects rs={POSTER} /></Deco>
         <WallClock elapsed={s.elapsed} total={s.shiftSeconds} frozen={s.timeFrozen} />
 
+        {/* Деревянные полки под левой частью прилавка. Верхняя ниша пустая, книга лежит ниже. */}
+        <Deco x={16} y={136} w={48} h={24} className="scene-under-counter-shelf">
+          <rect x="0.5" y="0.5" width="47" height="23" fill="#38291c" stroke="#120d09" strokeWidth="1" />
+          <rect x="3" y="2" width="42" height="19" fill="#101411" stroke="#82603b" strokeWidth="1" />
+          <path d="M3 10H45" stroke="#987044" strokeWidth="2" />
+          <path d="M3 11H45" stroke="#24190f" strokeWidth="1" />
+          <path d="M4 3H44 M4 20H44" stroke="#b18a52" strokeWidth=".7" />
+          <path d="M5 4H43" stroke="#263027" strokeWidth="1" />
+          <rect x="5" y="5" width="7" height="3" fill="#40372a" />
+          <rect x="6" y="5" width="5" height="1" fill="#756348" />
+          <rect x="34" y="5" width="7" height="3" fill="#282d26" />
+          <rect x="35" y="5" width="5" height="1" fill="#80704b" />
+        </Deco>
+
         {/* ===== ХОЛОДИЛЬНИК — постоянный предмет сцены ===== */}
         <Sprite
           x={12} y={58} w={36} h={60} onClick={fridgeClick} label="Холодильник"
@@ -319,7 +333,27 @@ export function Scene({ state: s, dispatch, musicOn, onOpenRadio, onOpenInventor
         </Sprite>
 
         {/* ===== предметы на прилавке ===== */}
-        <Sprite x={24} y={119} w={30} h={16} onClick={() => { audio.bookFlip(); dispatch({ type: 'OPEN_BOOK' }); }} label="Книга провизора" hover="КНИГА ПРОВИЗОРА" tone="text-amber">
+        {/* Старый механический кассовый аппарат вместо книги на столешнице. */}
+        <Deco x={22} y={118} w={34} h={19} className="scene-cash-register">
+          <rect x="1" y="13" width="32" height="5" fill="#303832" stroke="#0a0d0b" strokeWidth="1" />
+          <rect x="3" y="14" width="28" height="2" fill="#697067" />
+          <path d="M4 13L5 5L9 2H27L31 6V13Z" fill="#73796f" stroke="#161b17" strokeWidth="1" />
+          <path d="M6 5L10 3H26L29 6H6Z" fill="#9ba091" />
+          <rect x="8" y="4" width="9" height="5" fill="#141b17" stroke="#333d34" strokeWidth=".7" />
+          <path d="M9 5H15 M10 7H14" stroke="#8bd07a" strokeWidth=".8" />
+          <rect x="19" y="5" width="9" height="6" fill="#444b43" stroke="#20251f" strokeWidth=".7" />
+          <g fill="#c4b99a" stroke="#353b32" strokeWidth=".5">
+            <rect x="20" y="6" width="2" height="1.5" /><rect x="23" y="6" width="2" height="1.5" /><rect x="26" y="6" width="1.5" height="1.5" />
+            <rect x="20" y="8.5" width="2" height="1.5" /><rect x="23" y="8.5" width="2" height="1.5" /><rect x="26" y="8.5" width="1.5" height="1.5" />
+          </g>
+          <rect x="5" y="11" width="24" height="2" fill="#50574e" stroke="#1b201b" strokeWidth=".5" />
+          <rect x="9" y="11.5" width="7" height="1" fill="#171d18" />
+          <path d="M29 4L32 2L33 3L31 7" fill="none" stroke="#b6ae8f" strokeWidth="1" />
+          <rect x="2" y="17" width="30" height="1" fill="#a5a18b" />
+        </Deco>
+
+        {/* Книга провизора хранится на нижней полке под прилавком слева. */}
+        <Sprite x={20} y={147} w={30} h={10} onClick={() => { audio.bookFlip(); dispatch({ type: 'OPEN_BOOK' }); }} label="Книга провизора на полке под прилавком" hover="КНИГА ПРОВИЗОРА · ПОД ПРИЛАВКОМ" tone="text-amber">
           <Rects rs={BOOK} />
         </Sprite>
 
@@ -327,6 +361,20 @@ export function Scene({ state: s, dispatch, musicOn, onOpenRadio, onOpenInventor
           <Rects rs={NEWS} />
           {!s.newspaperRead && <g className="anim-blink"><rect x="26" y="-2" width="5" height="5" fill="#f0b428" /><rect x="28" y="-1" width="1" height="2" fill="#141008" /><rect x="28" y="2" width="1" height="1" fill="#141008" /></g>}
         </Sprite>
+
+        {/* Стакан крепкого чая в металлическом советском подстаканнике. */}
+        <Deco x={142} y={117} w={18} h={19} className="scene-tea-podstakannik">
+          <path d="M12 5H15Q18 5 17 9Q16 12 12 11" fill="none" stroke="#aeb6ae" strokeWidth="1.8" />
+          <path d="M3 4H13L12 12L10 16H5L4 12Z" fill="rgba(210,222,210,.16)" stroke="#d3d4c2" strokeWidth=".8" />
+          <path d="M4 7H12L11 12L10 14H6L5 12Z" fill="#8a4818" />
+          <path d="M3 4H13" stroke="#e1dfc8" strokeWidth="1.5" />
+          <path d="M4 5L5 13L6 15H10L12 5" fill="none" stroke="#929b96" strokeWidth="1.2" />
+          <path d="M4 8L12 8 M5 11L11 11 M6 13L10 13" stroke="#c1c6b8" strokeWidth=".7" />
+          <path d="M3 14L5 17H11L13 14" fill="none" stroke="#d0d2c4" strokeWidth="1.4" />
+          <path d="M5 16H11" stroke="#f0ead4" strokeWidth="1" />
+          <path d="M6 2Q5 0 7 0 M10 2Q9 0 11 0" fill="none" stroke="#b6b5a3" strokeWidth=".6" opacity=".65" />
+          <path d="M7 6H10" stroke="#e2aa5a" strokeWidth=".8" />
+        </Deco>
 
         {s.heart === 'counter' && (
           <Sprite
@@ -392,7 +440,7 @@ export function Scene({ state: s, dispatch, musicOn, onOpenRadio, onOpenInventor
         title={s.shuttersOpen ? 'РУБИЛЬНИК: ОПУСТИТЬ СТАВНИ' : 'РУБИЛЬНИК: ПОДНЯТЬ СТАВНИ'}
         onClick={shutterClick}
         className={'shutter-switch hotspot absolute z-[45] ' + (s.siren === 'warning' && s.shuttersOpen ? 'switch-alert' : '')}
-        style={{ left: px(194), top: py(60), width: px(14), height: py(24) }}
+        style={{ left: px(180), top: py(44), width: px(14), height: py(24) }}
       >
         <svg viewBox="0 0 20 30" className="block h-full w-full" shapeRendering="crispEdges" aria-hidden>
           <rect x="1" y="1" width="18" height="28" fill="#111812" stroke="#050806" strokeWidth="1" />
