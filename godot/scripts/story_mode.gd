@@ -1,5 +1,7 @@
 extends Node2D
 
+const DANIIL_TEXTURE: Texture2D = preload("res://assets/daniil.png")
+
 const DISTRICTS := [
 	{"id":"center","name":"ЦЕНТР","unlock":0,"tint":"#455747","spawn":[470,410],"description":"Аптека, продуктовый, остановка и старый клуб."},
 	{"id":"residential","name":"ЖИЛМАССИВ","unlock":1,"tint":"#4d584b","spawn":[370,320],"description":"Панельные дворы, квартира Ларисы и отделение милиции."},
@@ -612,6 +614,9 @@ func _draw() -> void:
 		draw_arc(player_pos, 22, 0, TAU, 28, Color("#d6c18a", 0.65), 2)
 
 func _draw_person(pos: Vector2, coat: Color, is_player: bool) -> void:
+	if is_player:
+		draw_texture_rect(DANIIL_TEXTURE, Rect2(pos + Vector2(-16, -36), Vector2(32, 48)), false)
+		return
 	draw_rect(Rect2(pos + Vector2(-9, 12), Vector2(18, 5)), Color(0.01, 0.015, 0.015, 0.5))
 	draw_rect(Rect2(pos + Vector2(-8, -2), Vector2(16, 22)), coat)
 	draw_rect(Rect2(pos + Vector2(-6, -15), Vector2(12, 14)), Color("#c29a7d"))
