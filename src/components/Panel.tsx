@@ -4,6 +4,7 @@ import { MEDICATIONS } from '../game/prescriptions';
 import { audio } from '../game/audio';
 import type { Action, GameState } from '../game/useGame';
 import { Prescription } from './Prescription';
+import { InvestigationBoard } from './InvestigationBoard';
 import { AnatomicalHeartSvg, PotatoFoilSvg } from './ItemSprites';
 
 function useTypewriter(text: string, speed = 14) {
@@ -218,6 +219,7 @@ export function Panel({
         </div>
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto p-3">
+          <InvestigationBoard state={s} />
           <div className="border-2 border-vein bg-moss p-3">
             <div className="font-display text-[8px] leading-[1.6] text-amber">ПРАВИЛА ЛАРИСЫ</div>
               <ul className="mt-2 space-y-1.5">
