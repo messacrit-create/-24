@@ -39,7 +39,7 @@ export function buildShift(
   // примерно 40–52% рецептов — подделки, виды подделок чередуются без повторов
   const forgedCount = Math.max(2, Math.round(N * (0.4 + rand() * 0.12)));
   const flags = shuffle(Array.from({ length: N }, (_, i) => i < forgedCount), rand);
-  // Три бандита приходят с интервалами; их поддельные рецепты дают предметы для ритуала.
+  // Три бандита подготовлены в очереди; они становятся доступны только после письма Ларисы.
   const banditIndices = [...new Set([Math.max(0, Math.floor(N * 0.18)), Math.floor(N * 0.5), Math.min(N - 1, Math.floor(N * 0.82))])].sort((a, b) => a - b);
   const banditItems = ['chalk', 'metalDust', 'knife'] as const;
   banditIndices.forEach(i => { flags[i] = true; });
