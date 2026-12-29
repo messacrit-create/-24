@@ -30,7 +30,7 @@ export const DIFFICULTIES: Record<DifficultyId, Difficulty> = {
   d30m: {
     id: 'd30m', label: '8 часов за 30 минут', short: '30 МИНУТ', nick: 'ПРОВИЗОР',
     seconds: 1800, customers: 20, sirens: 3, karmaFloor: -50, warning: 9, patience: [64, 84],
-    blurb: 'Обычная ночь. Две сирены и время на сверку.',
+    blurb: 'Обычная ночь. Три сирены и время на сверку.',
   },
   d2h: {
     id: 'd2h', label: '8 часов за 2 часа', short: '2 ЧАСА', nick: 'НОЧНОЙ ДОЗОР',
