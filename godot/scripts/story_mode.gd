@@ -347,8 +347,9 @@ func _interact() -> void:
 				return
 
 func _open_place(place: Dictionary) -> void:
-	if int(place.get("locked", 0)) > stage or int(place.get("stage", 0)) > stage:
-		_show_dialog(place.name, "Дверь заперта. Сначала продвинь расследование: «%s»." % QUESTS[clampi(int(place.locked) - 1, 0, QUESTS.size() - 1)])
+	var required_stage := maxi(int(place.get("locked", 0)), int(place.get("stage", 0)))
+	if required_stage > stage:
+		_show_dialog(place.name, "Дверь заперта. Сначала продвинь расследование: «%s»." % QUESTS[clampi(required_stage - 1, 0, QUESTS.size() - 1)])
 		return
 	if place.id == "busstop" or place.id == "station":
 		_toggle_modal("map")
@@ -522,6 +523,13 @@ func _load_save() -> void:
 	money = int(cfg.get_value("story", "money", 35))
 	energy = float(cfg.get_value("story", "energy", 100.0))
 	current_district = str(cfg.get_value("story", "district", "center"))
+	player_pos = Vector2(float(cfg.get_value("story", "player_x", 470.0)), float(cfg.get_value("story", "player_y", 410.0)))
+	var district_valid := false
+	for d in DISTRICTS:
+		if d.id == current_district:
+			district_valid = true
+	if not district_valid:
+		current_district = "center"
 	clues = cfg.get_value("story", "clues", [])
 	items = cfg.get_value("story", "items", [])
 	visited = cfg.get_value("story", "visited", [])
@@ -536,6 +544,8 @@ func _save() -> void:
 	cfg.set_value("story", "money", money)
 	cfg.set_value("story", "energy", energy)
 	cfg.set_value("story", "district", current_district)
+	cfg.set_value("story", "player_x", player_pos.x)
+	cfg.set_value("story", "player_y", player_pos.y)
 	cfg.set_value("story", "clues", clues)
 	cfg.set_value("story", "items", items)
 	cfg.set_value("story", "visited", visited)

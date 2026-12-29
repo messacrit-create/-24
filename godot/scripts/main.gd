@@ -32,6 +32,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if Input.is_action_just_pressed("story"):
 		get_tree().change_scene_to_file("res://scenes/story.tscn")
+		return
 	_update_interaction_target()
 	if Input.is_action_just_pressed("interact"):
 		_interact()
@@ -167,7 +168,7 @@ func _build_hud() -> void:
 
 	var controls := Label.new()
 	controls.position = Vector2(20, 680)
-	controls.text = "WASD — движение · E — осмотр · F — выдать · R — отказ · B — книга · Q — ставни · P — пауза"
+	controls.text = "WASD — движение · E — осмотр · F — выдать · R — отказ · B — книга · Q — ставни · P — пауза · T — расследование"
 	controls.add_theme_color_override("font_color", Color("#c2b89e"))
 	controls.add_theme_font_size_override("font_size", 12)
 	hud.add_child(controls)
