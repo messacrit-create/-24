@@ -59,8 +59,8 @@ func _draw() -> void:
 func _iso(tile: Vector2) -> Vector2:
 	return Vector2(640.0 + (tile.x - tile.y) * TILE_W * 0.5, 350.0 + (tile.x + tile.y) * TILE_H * 0.5)
 
-func _poly(points: PackedVector2Array, color: Color) -> void:
-	draw_colored_polygon(points, color)
+func _poly(points: Array[Vector2], color: Color) -> void:
+	draw_colored_polygon(PackedVector2Array(points), color)
 
 func _prism(center: Vector2, width: float, depth: float, height: float, top: Color, left: Color, right: Color) -> void:
 	var l := center + Vector2(-width, 0)
