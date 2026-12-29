@@ -1,0 +1,47 @@
+name: Godot 4.0 — Windows build
+
+on:
+  push:
+    branches:
+      - feature/4.0-godot-rebuild
+    paths:
+      - "godot/**"
+      - ".github/workflows/godot-v4-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export-windows:
+    name: Export Windows x64
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate Godot project
+        run: godot --headless --path godot --editor --quit
+
+      - name: Export Windows executable
+        run: |
+          mkdir -p build/windows
+          godot --headless --path godot --export-release "Windows Desktop" build/windows/Apteka24.exe
+
+      - name: Package portable build
+        run: |
+          cp godot/README.md build/windows/README.txt
+          cd build/windows
+          zip -r ../../Apteka24-v4.0.0-Windows-x64.zip .
+
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Apteka24-v4.0.0-Godot-Windows-x64
+          path: |
+            build/windows/Apteka24.exe
+            Apteka24-v4.0.0-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30
