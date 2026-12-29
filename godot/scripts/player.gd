@@ -13,7 +13,7 @@ func _physics_process(_delta: float) -> void:
 
 func _draw() -> void:
 	# Hand-drawn pixel-art placeholder silhouette; final sprite sheets replace this in the art pass.
-	draw_ellipse(Vector2(0, 13), Vector2(10, 4), Color(0.015, 0.018, 0.02, 0.55))
+	draw_circle(Vector2(0, 13), 8.0, Color(0.015, 0.018, 0.02, 0.55))
 	draw_rect(Rect2(-7, -13, 14, 23), Color("#29343a"))
 	draw_rect(Rect2(-6, -18, 12, 10), Color("#c2a184"))
 	draw_rect(Rect2(-7, -20, 14, 5), Color("#171c20"))
