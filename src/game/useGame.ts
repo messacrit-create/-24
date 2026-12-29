@@ -650,6 +650,7 @@ export function reducer(s: GameState, a: Action): GameState {
             n = {
               ...n, current: null,
               queue: interruptedId ? [interruptedId, ...n.queue] : n.queue,
+              elderPending: v.kind === 'elder' && !n.ritualLetter ? true : n.elderPending,
               arrived: fled ? n.arrived - 1 : n.arrived,
               recipientDone: v.kind === 'recipient' ? false : n.recipientDone,
             };
