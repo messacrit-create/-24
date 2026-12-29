@@ -402,12 +402,12 @@ func _add_clue(place: Dictionary) -> void:
 	var seal := str(place.get("seal", ""))
 	if seal != "" and not items.has(seal):
 		items.append(seal)
-	stage = maxi(stage, int(place.stage) + 1)
-	visited.append(place.id)
+	stage = maxi(stage, int(place.get("stage", stage)) + 1)
+	visited.append(str(place.get("id", "")))
 	_save()
 	_close_modal()
-	_show_dialog(place.title, place.text)
-	_set_notice("НОВАЯ УЛИКА: %s" % place.title)
+	_show_dialog(str(place.get("title", place.get("name", "Новая улика"))), str(place.get("text", "")))
+	_set_notice("НОВАЯ УЛИКА: %s" % str(place.get("title", "Неизвестная улика")))
 
 func _talk_to(resident: Dictionary) -> void:
 	var id := str(resident.id)
