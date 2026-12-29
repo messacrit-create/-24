@@ -736,7 +736,7 @@ export function reducer(s: GameState, a: Action): GameState {
           for (let i = pendingStart; i < n.queue.length; i++) {
             const id = n.queue[i];
             const visitor = n.visitors[id];
-            if (visitor && t >= visitor.at && (!visitor.banditItem || n.ritualLetter)) {
+            if (visitor && t >= visitor.at && (!visitor.banditItem || (n.ritualLetter && !n.ritualItems.includes(visitor.banditItem)))) {
               dueIndex = i;
               break;
             }
