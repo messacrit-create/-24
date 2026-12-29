@@ -125,9 +125,9 @@ const RAIN: R[] = (() => {
   return rs;
 })();
 
-function Deco({ x, y, w, h, children }: { x: number; y: number; w: number; h: number; children: ReactNode }) {
+function Deco({ x, y, w, h, children, className = '' }: { x: number; y: number; w: number; h: number; children: ReactNode; className?: string }) {
   return (
-    <svg className="pointer-events-none absolute" viewBox={`0 0 ${w} ${h}`} shapeRendering="crispEdges" style={{ left: px(x), top: py(y), width: px(w), height: py(h) }} aria-hidden>
+    <svg className={`pointer-events-none absolute ${className}`} viewBox={`0 0 ${w} ${h}`} shapeRendering="crispEdges" style={{ left: px(x), top: py(y), width: px(w), height: py(h) }} aria-hidden>
       {children}
     </svg>
   );
@@ -313,7 +313,7 @@ export function Scene({ state: s, dispatch, musicOn, onOpenRadio, onOpenInventor
         </Sprite>
 
         {/* ===== кассовый аппарат на прежнем месте книги ===== */}
-        <Deco x={16} y={118} w={38} h={22}>
+        <Deco x={16} y={118} w={38} h={22} className="z-20">
           <g className="cash-register-prop">
             <path d="M1 9 L7 4 L30 5 L37 11 L36 20 L2 21 L0 15 Z" fill="#777966" stroke="#171914" strokeWidth="1.2" />
             <path d="M3 9 L9 5 L29 6 L34 11 L12 15 Z" fill="#a0a18b" stroke="#32362c" strokeWidth=".8" />
@@ -342,7 +342,7 @@ export function Scene({ state: s, dispatch, musicOn, onOpenRadio, onOpenInventor
         </Deco>
 
         {/* ===== чай в гранёном стакане и металлическом подстаканнике ===== */}
-        <Deco x={137} y={114} w={13} h={22}>
+        <Deco x={137} y={114} w={13} h={22} className="z-20">
           <g className="tea-podstakannik-prop">
             <path d="M10 6 C17 4 17 14 11 14" fill="none" stroke="#aeb2a7" strokeWidth="2" />
             <path d="M10 7 C14 6 14 12 10.5 12" fill="none" stroke="#555b55" strokeWidth=".8" />
@@ -363,7 +363,7 @@ export function Scene({ state: s, dispatch, musicOn, onOpenRadio, onOpenInventor
         </Deco>
 
         {/* ===== полка под столом слева; книга провизора хранится здесь ===== */}
-        <Deco x={8} y={140} w={62} h={20}>
+        <Deco x={8} y={140} w={62} h={20} className="z-20">
           <g className="pharmacist-shelf-prop">
             <path d="M1 1 L60 1 L62 4 L0 4 Z" fill="#68472d" stroke="#21180f" strokeWidth="1" />
             <path d="M2 4 L60 4 L59 18 L3 18 Z" fill="#211a13" stroke="#100e0b" strokeWidth="1" />

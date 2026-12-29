@@ -51,6 +51,12 @@ try{
     await page.waitForFunction(()=>window.__game.state().shuttersOpen===false);
     await page.locator('.shutter-switch').click();
     await page.waitForFunction(()=>window.__game.state().shuttersOpen===true);
+    // Save the normal lighting view before the siren pulse for visual review.
+    await page.screenshot({
+      path:outputDir+'/scene-'+size.name+'.png',
+      fullPage:size.mode==='portrait'||size.mode==='desktop',
+      animations:'disabled'
+    });
 
     // Advance the actual game clock to its first siren. The warning toast and
     // the entity entering the window are therefore rendered by the real reducer.
