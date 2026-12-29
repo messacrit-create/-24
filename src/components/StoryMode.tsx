@@ -39,6 +39,14 @@ function readSave(): Save {
 }
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 const timeText = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+function residentSpot(r: Resident, minute: number) {
+  const h = Math.floor(minute / 60);
+  if (r.id === 'nina') return h >= 7 && h < 20 ? { x: 690, y: 310 } : { x: 720, y: 365 };
+  if (r.id === 'valya') return h >= 11 && h < 13 ? { x: 690, y: 310 } : h >= 8 && h < 19 ? { x: 300, y: 360 } : { x: 270, y: 410 };
+  if (r.id === 'pavel') return h >= 8 && h < 18 ? { x: 780, y: 430 } : { x: 650, y: 420 };
+  if (r.id === 'misha') return h >= 6 && h < 22 ? { x: 500 + Math.sin(h * 0.8) * 90, y: 165 + Math.cos(h * 0.8) * 28 } : { x: 560, y: 195 };
+  return h >= 9 && h < 18 ? { x: 130, y: 170 } : { x: 190, y: 220 };
+}
 
 export function StoryMode({ onBack }: { onBack: () => void }) {
   const [s, setS] = useState<Save>(() => readSave());
@@ -47,7 +55,6 @@ export function StoryMode({ onBack }: { onBack: () => void }) {
   const [notice, setNotice] = useState('Исследуй двор. Поговори с соседями и проверь аптечную книгу.');
   const [weather] = useState(() => ['Пасмурно', 'Мелкий дождь', 'Туман'][Math.floor(Math.random() * 3)]);
   const [moving, setMoving] = useState(false);
-  const [sound, setSound] = useState(true);
   useEffect(() => { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); }, [s]);
 
   const addClue = useCallback((id: string) => {
@@ -57,7 +64,7 @@ export function StoryMode({ onBack }: { onBack: () => void }) {
     setNotice(`Новая улика: ${clue.title}`);
   }, [s.clues]);
 
-  const tick = useCallback(() => setS(old => ({ ...old, minute: (old.minute + 1) % 1440, energy: Math.max(0, old.energy - (old.minute % 12 === 0 ? 1 : 0)) })), []);
+  const tick = useCallback(() => setS(old => { const minute = (old.minute + 1) % 1440; return { ...old, minute, day: old.day + (minute === 0 ? 1 : 0), energy: Math.max(0, old.energy - (old.minute % 12 === 0 ? 1 : 0)) }; }), []);
   useEffect(() => {
     const timer = window.setInterval(tick, 1200);
     return () => window.clearInterval(timer);
@@ -92,7 +99,7 @@ export function StoryMode({ onBack }: { onBack: () => void }) {
   const nearest = useMemo(() => {
     const things = [
       ...locations.map(l => ({ id: l.id, name: l.name, x: l.x, y: l.y, type: 'location' as const })),
-      ...residents.filter(r => { const h = Math.floor(s.minute / 60); return h >= r.from && h < r.to; }).map(r => ({ id: r.id, name: r.name, x: r.x, y: r.y, type: 'resident' as const })),
+      ...residents.map(r => ({ id: r.id, name: r.name, ...residentSpot(r, s.minute), type: 'resident' as const })),
       { id: 'notice', name: 'ДОСКА ОБЪЯВЛЕНИЙ', x: 350, y: 250, type: 'notice' as const },
     ];
     return things.map(t => ({ ...t, distance: Math.hypot(t.x - s.x, t.y - s.y) })).filter(t => t.distance < 78).sort((a,b) => a.distance - b.distance)[0];
@@ -101,7 +108,7 @@ export function StoryMode({ onBack }: { onBack: () => void }) {
   const interactNearest = useCallback(() => {
     const things = [
       ...locations.map(l => ({ ...l, type: 'location' as const })),
-      ...residents.filter(r => { const h = Math.floor(s.minute / 60); return h >= r.from && h < r.to; }).map(r => ({ ...r, type: 'resident' as const })),
+      ...residents.map(r => ({ ...r, ...residentSpot(r, s.minute), type: 'resident' as const })),
       { id: 'notice', name: 'ДОСКА ОБЪЯВЛЕНИЙ', x: 350, y: 250, type: 'notice' as const, desc: 'Объявления жильцов и заметки управляющей компании.' },
     ];
     const t = things.map(v => ({ ...v, distance: Math.hypot(v.x - s.x, v.y - s.y) })).filter(v => v.distance < 78).sort((a,b) => a.distance-b.distance)[0];
@@ -155,7 +162,7 @@ export function StoryMode({ onBack }: { onBack: () => void }) {
     <div className="fixed inset-0 z-[120] flex flex-col bg-[#101713] text-[#e4dfc7]">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#53664e] bg-[#18251c] px-3 py-2">
         <div><div className="font-display text-sm text-[#b8df91]">ЮБИЛЕЙНЫЙ · СЮЖЕТНЫЙ РЕЖИМ 3.0</div><div className="text-xs text-[#9aa88f]">ДЕНИС · ДЕНЬ {s.day} · {phase}</div></div>
-        <div className="flex items-center gap-3 text-xs"><span>{weatherIcon} {weather}</span><b className="text-lg text-[#b8df91]">{timeText(s.minute)}</b><span>₽ {s.money}</span><span>ЭНЕРГИЯ {s.energy}%</span><button className="border border-[#78916c] px-2 py-1" onClick={() => setSound(v => !v)}>{sound ? 'ЗВУК: ВКЛ' : 'ЗВУК: ВЫКЛ'}</button><button className="border border-[#78916c] px-2 py-1" onClick={onBack}>В МЕНЮ</button></div>
+        <div className="flex items-center gap-3 text-xs"><span>{weatherIcon} {weather}</span><b className="text-lg text-[#b8df91]">{timeText(s.minute)}</b><span>₽ {s.money}</span><span>ЭНЕРГИЯ {s.energy}%</span><button className="border border-[#78916c] px-2 py-1" onClick={onBack}>В МЕНЮ</button></div>
       </header>
       <main className="relative min-h-0 flex-1 overflow-hidden">
         <svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" className="h-full w-full" role="img" aria-label="Изометрический двор городка Юбилейный">
@@ -172,7 +179,7 @@ export function StoryMode({ onBack }: { onBack: () => void }) {
           </g>
           <g>{[ [260,260],[300,260],[260,300],[300,300],[585,390],[625,390],[585,430],[625,430] ].map(([x,y],i)=><g key={i}><rect x={x} y={y} width="26" height="15" fill="#7e6246"/><rect x={x+3} y={y-10} width="20" height="14" fill="#52704b"/></g>)}</g>
           <g>{locations.map(l=><g key={l.id} onClick={() => { setS(old => ({ ...old, x:l.x, y:l.y, visited: old.visited.includes(l.id)?old.visited:[...old.visited,l.id] })); setNotice(`Ты подошёл: ${l.name}. Нажми E для взаимодействия.`); }} className="cursor-pointer"><circle cx={l.x} cy={l.y} r="23" fill={l.color} opacity=".14"/><circle cx={l.x} cy={l.y} r="5" fill={l.color}/></g>)}</g>
-          {residents.filter(r => { const h=Math.floor(s.minute/60); return h>=r.from && h<r.to; }).map(r=><g key={r.id} transform={`translate(${r.x} ${r.y})`}><ellipse cy="12" rx="11" ry="5" fill="#1d2820" opacity=".5"/><rect x="-7" y="-13" width="14" height="20" fill={r.id==='nina'?'#9c4c48':r.id==='pavel'?'#4d6c85':r.id==='valya'?'#9a8055':r.id==='misha'?'#596e56':'#75608b'} stroke="#252d27" strokeWidth="2"/><rect x="-6" y="-23" width="12" height="11" fill="#c6a17d" stroke="#252d27" strokeWidth="2"/><text x="0" y="-30" fill="#f1e7c9" fontSize="12" textAnchor="middle">{r.name}</text></g>)}
+          {residents.map(r=>{const spot=residentSpot(r,s.minute);return <g key={r.id} transform={`translate(${spot.x} ${spot.y})`}><ellipse cy="12" rx="11" ry="5" fill="#1d2820" opacity=".5"/><rect x="-7" y="-13" width="14" height="20" fill={r.id==='nina'?'#9c4c48':r.id==='pavel'?'#4d6c85':r.id==='valya'?'#9a8055':r.id==='misha'?'#596e56':'#75608b'} stroke="#252d27" strokeWidth="2"/><rect x="-6" y="-23" width="12" height="11" fill="#c6a17d" stroke="#252d27" strokeWidth="2"/><text x="0" y="-30" fill="#f1e7c9" fontSize="12" textAnchor="middle">{r.name}</text></g>})}
           <g transform={`translate(${s.x} ${s.y})`}><ellipse cy="13" rx="12" ry="5" fill="#1d2820" opacity=".65"/><rect x="-8" y="-15" width="16" height="24" fill="#344c65" stroke="#18231d" strokeWidth="2"/><rect x="-7" y="-27" width="14" height="13" fill="#c69d79" stroke="#18231d" strokeWidth="2"/><rect x="-8" y="-30" width="16" height="5" fill="#33352f"/>{moving && <path d="M-12 10l-5 5m29 -5l5 5" stroke="#e5d7b6" strokeWidth="2"/>}</g>
           <g transform="translate(350 250)"><rect x="-18" y="-15" width="36" height="24" fill="#7d6647" stroke="#252d27" strokeWidth="3"/><text x="0" y="2" fill="#fff0ca" textAnchor="middle" fontSize="12">!</text></g>
           {weather==='Мелкий дождь' && <g opacity=".3" stroke="#a8c9d0" strokeWidth="2">{Array.from({length:34},(_,i)=><path key={i} d={`M${(i*83)%960} 0l-16 38`} />)}</g>}
@@ -180,11 +187,12 @@ export function StoryMode({ onBack }: { onBack: () => void }) {
         </svg>
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/25"/>
         <div className="absolute left-3 top-3 max-w-sm border border-[#829274] bg-[#17231ddd] p-3 text-xs shadow-lg"><b className="text-[#c7e59c]">ТЕКУЩАЯ ЗАДАЧА</b><p className="mt-1">{s.clues.length===0?'Зайди в аптеку и найди записку Ларисы.':s.clues.length<3?'Поговори с жителями и собери независимые свидетельства.':'Проверь служебный вход больницы №13.'}</p><p className="mt-2 text-[#aebc9d]">УЛИКИ: {s.clues.length}/{clues.length} · {progress}%</p></div>
+        <div className="absolute bottom-3 left-3 grid grid-cols-3 gap-1 sm:hidden">{[['','↑',''],['←','↓','→']].flat().map((v,i)=>v?<button key={i} onClick={()=>move(v==='←'?-28:v==='→'?28:0,v==='↑'?-28:v==='↓'?28:0)} className="h-10 w-10 border border-[#b8c991] bg-[#18251ce8] text-lg">{v}</button>:<span key={i} className="h-10 w-10" />)}</div>
         {nearest && <button onClick={interactNearest} className="absolute bottom-4 left-1/2 -translate-x-1/2 border-2 border-[#d6c58e] bg-[#202b20ee] px-5 py-3 text-sm text-[#f3e8c8] shadow-lg">E · {nearest.type==='resident'?'ПОГОВОРИТЬ': 'ОСМОТРЕТЬ'}: {nearest.name}</button>}
         <div className="absolute bottom-3 right-3 rounded border border-[#829274] bg-[#17231ddd] p-2 text-[11px]">WASD / ←↑↓→ — ходить · E — действие</div>
       </main>
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-[#53664e] bg-[#18251c] px-3 py-2">
-        <div className="flex gap-2"><button onClick={() => setPanel('map')} className="border border-[#78916c] px-3 py-2 text-xs">КАРТА</button><button onClick={() => setPanel('journal')} className="border border-[#78916c] px-3 py-2 text-xs">ДНЕВНИК · {s.clues.length}</button><button onClick={() => setPanel('inventory')} className="border border-[#78916c] px-3 py-2 text-xs">РЮКЗАК</button><button onClick={() => { setS(old => ({...old, minute: (old.minute+360)%1440, energy: Math.min(100,old.energy+30)})); setNotice('Ты отдохнул. Прошло шесть часов.'); }} className="border border-[#78916c] px-3 py-2 text-xs">ОТДОХНУТЬ</button></div>
+        <div className="flex gap-2"><button onClick={() => setPanel('map')} className="border border-[#78916c] px-3 py-2 text-xs">КАРТА</button><button onClick={() => setPanel('journal')} className="border border-[#78916c] px-3 py-2 text-xs">ДНЕВНИК · {s.clues.length}</button><button onClick={() => setPanel('inventory')} className="border border-[#78916c] px-3 py-2 text-xs">РЮКЗАК</button><button onClick={() => { setS(old => ({...old, minute: (old.minute+360)%1440, day: old.day + (old.minute+360>=1440?1:0), energy: Math.min(100,old.energy+30)})); setNotice('Ты отдохнул. Прошло шесть часов.'); }} className="border border-[#78916c] px-3 py-2 text-xs">ОТДОХНУТЬ</button></div>
         <span className="text-xs text-[#aebc9d]">{notice}</span>
       </footer>
       {panel!=='none' && <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/70 p-3"><section className="max-h-[80%] w-full max-w-xl overflow-auto border-2 border-[#84956f] bg-[#18251c] p-4 shadow-2xl"><div className="flex justify-between"><h2 className="text-lg text-[#c7e59c]">{panel==='journal'?'ДНЕВНИК РАССЛЕДОВАНИЯ':panel==='map'?'КАРТА ЮБИЛЕЙНОГО':'РЮКЗАК ДЕНИСА'}</h2><button onClick={()=>setPanel('none')} className="border px-2">ЗАКРЫТЬ</button></div>
