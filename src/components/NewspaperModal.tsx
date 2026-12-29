@@ -54,21 +54,18 @@ function PixelPhoto({ page }: { page: number }) {
 
 export function NewspaperModal({ state: s, dispatch }: { state: GameState; dispatch: Dispatch<Action> }) {
   const [idx, setIdx] = useState(0);
-  const [articles] = useState(() => {
-    const pool = [...NEWSPAPER_ARTICLES];
-    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-    return pool.slice(0, 3);
-  });
+  // Первые три полосы специально соответствуют трём пиксельным фотографиям и подписям ниже.
+  const [articles] = useState(() => NEWSPAPER_ARTICLES.slice(0, 3));
   if (!s.newspaperOpen) return null;
   const close = () => { audio.newspaperRustle(); dispatch({ type: 'CLOSE_NEWSPAPER' }); };
   const art = articles[idx];
 
   return (
-    <div className="fixed inset-0 z-[94] flex items-start justify-center overflow-y-auto bg-[#040605]/95 p-2 sm:p-4" onClick={close}>
-      <div className="anim-fadeUp news-px relative my-auto flex w-full max-w-4xl flex-col border-4 border-[#4e412d] text-[#1f1a13] pxshadow" onClick={e => e.stopPropagation()}>
+    <div className="reading-modal-backdrop fixed inset-0 z-[94] flex items-start justify-center overflow-y-auto p-2 sm:p-4" onClick={close}>
+      <div className="reading-paper anim-fadeUp news-px relative my-auto flex w-full max-w-4xl flex-col border-4 border-[#4e412d] text-[#1f1a13] pxshadow" onClick={e => e.stopPropagation()}>
         <div className="border-b-4 border-double border-[#2b2318] px-3 pb-2 pt-3 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-2 font-display text-[8px] leading-[1.6] text-[#4e412d]">
-            <span>№ 214 (4913) · ПЯТНИЦА, 13 НОЯБРЯ</span><span>НОЧНАЯ ХРОНИКА ОКРУГА</span><span>ЦЕНА 15 КОП.</span>
+            <span>№ 214 (4913) · ПЯТНИЦА, 13 НОЯБРЯ</span><span>НОЧНАЯ ХРОНИКА ОКРУГА</span><span className="reading-pause-stamp">СМЕНА НА ПАУЗЕ</span><span>ЦЕНА 15 КОП.</span>
           </div>
           <div className="mt-1.5 flex items-center justify-between gap-3 border-t-2 border-[#5e4f38] pt-2">
             <h2 className="font-display text-[16px] leading-[1.4] text-[#17120c] sm:text-[24px]">ВЕЧЕРНИЙ ВЕСТНИК</h2>
