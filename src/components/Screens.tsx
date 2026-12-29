@@ -79,6 +79,10 @@ export function Menu({ dispatch }: { dispatch: Dispatch<Action> }) {
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
+          <button onClick={() => { audio.ensure(); audio.startMusic(); audio.click(); dispatch({ type: 'START_CAMPAIGN' }); }} className="pxbtn border-mint bg-[#12240f] p-3 text-left text-bone hover:border-amber">
+            <div className="font-display text-[10px] leading-relaxed text-mint">НОВАЯ ИСТОРИЯ · 3 ГЛАВЫ</div>
+            <div className="mt-1 text-sm leading-relaxed text-fog">Полное расследование: аптека №24, больница №13 и последняя дверь.</div>
+          </button>
           <button onClick={() => { audio.ensure(); audio.startMusic(); audio.click(); dispatch({ type: 'START_ENDLESS' }); }} className="pxbtn border-blood bg-[#260b10] p-3 text-left text-bone hover:border-amber">
             <div className="font-display text-[10px] leading-relaxed text-blood">БЕСКОНЕЧНАЯ СМЕНА</div>
             <div className="mt-1 text-sm leading-relaxed text-fog">Без рассвета. Игра продолжается, пока карма не упадёт до −150.</div>
@@ -140,7 +144,7 @@ export function Intro({ state: s, dispatch }: { state: GameState; dispatch: Disp
 
       <div key={s.introPage} className="pxframe relative z-10 w-full max-w-xl bg-pine p-4 sm:p-6">
         <div className="flex items-center justify-between gap-2">
-          <div className="font-display text-[8px] leading-[1.6] text-amber">{page.title}</div>
+          <div className="font-display text-[8px] leading-[1.6] text-amber">{s.campaign && <span>ГЛАВА {s.chapter} · </span>}{page.title}</div>
           <div className="flex gap-1.5">
             {INTRO_PAGES.map((_, i) => <span key={i} className={`h-2 w-4 ${i <= s.introPage ? 'bg-mint' : 'bg-vein'}`} />)}
           </div>
@@ -199,7 +203,7 @@ export function Ending({ state: s, dispatch }: { state: GameState; dispatch: Dis
     } catch { /* local storage unavailable */ }
   };
   const id = s.ending ?? 'dawn';
-  const dark = id !== 'dawn' && id !== 'potato';
+  const dark = id !== 'dawn' && id !== 'potato' && id !== 'chapter1' && id !== 'chapter2' && id !== 'campaign';
   const possible = 5 * s.arrived + 30;
   const rank = rankFor(s.karma, possible);
   const d = DIFFICULTIES[s.difficulty];
@@ -261,6 +265,27 @@ export function Ending({ state: s, dispatch }: { state: GameState; dispatch: Dis
         'Вы выдали сущности печёную картошку. Она схватила свёрток в фольге, унеслась в туман — и поняла обман. Она вернулась второй раз уже не за сердцем. За вами.',
         'Вариант выжить был один — закрыть ставни и не открывать их 30 секунд. Но сталь поднялась вверх (или не успела сомкнуться), и холодный туман шагнул через подоконник.',
         'Утром на крыльце найдут только смятый пустой кусок фольги. Внутри пахло вашим ужином — и ничем больше.',
+      ],
+    },
+    chapter1: {
+      status: 'ГЛАВА I ЗАВЕРШЕНА', title: 'БОЛЬНИЦА №13 ЗОВЁТ', text: [
+        'Рассвет приходит, но Даниил не уходит домой. В ящике под кассой он находит конверт без марки: внутри копия больничного журнала и фамилия хирурга — Громов. На полях карандашом выведено: «Х-01 принят. Следующая операция — после сирены».',
+        'У входа в аптеку стоит участковый Крылов. Он не задаёт вопросов о сердце. Только протягивает пропуск в больницу №13 и говорит: «Если хочешь узнать, куда делась Лариса, ищи архив ночных операций. Но не верь тем, кто носит белый халат».',
+        'Даниил закрывает аптеку. На обратной стороне пропуска проступает адрес морга и время следующей смены: 22:00.',
+      ],
+    },
+    chapter2: {
+      status: 'ГЛАВА II ЗАВЕРШЕНА', title: 'АРХИВ НЕ ДОЛЖЕН БЫЛ ОТКРЫТЬСЯ', text: [
+        'В больнице №13 Даниил находит журнал доноров. Несколько страниц вырезаны, но оставшиеся записи показывают: сердце Х-01 не было донорским грузом. Его использовали как якорь для прохода, который хирург Громов пытался удержать закрытым.',
+        'Медсестра Зоя признаётся, что Лариса приходила сюда за день до исчезновения. Она оставила книгу Степана Королёва и сказала: «Когда аптека начнёт отвечать голосом, не называй своё имя».',
+        'Крылов исчезает из коридора, пока Даниил читает последнюю запись. На стекле двери появляется отражение аптеки №24 — хотя до неё несколько километров. Третья ночь уже началась.',
+      ],
+    },
+    campaign: {
+      status: 'ИСТОРИЯ ЗАВЕРШЕНА', title: 'ПОСЛЕДНЯЯ НОЧЬ · ПОСЛЕДНИЙ ВЫБОР', text: [
+        'Даниил пережил три ночи, собрал свидетельства Громова, Зои и Крылова и узнал правду о сердце Х-01. Лариса пыталась закрыть проход, а Степан Королёв оставил способ закончить начатое.',
+        'Если Даниил собрал письмо и три ритуальных предмета, он может открыть портал и увидеть тех, кто пропал. Но дверь требует цену. Если он не завершил ритуал, рассвет всё равно наступает — только город остаётся с незакрытой тайной.',
+        'Аптека №24 снова становится обычной аптекой. По крайней мере, до следующей сирены.',
       ],
     },
     ritual: {
@@ -361,8 +386,9 @@ export function Ending({ state: s, dispatch }: { state: GameState; dispatch: Dis
         )}
 
         <div className="mt-4 flex flex-wrap gap-2.5">
+          {(id === 'chapter1' || id === 'chapter2') && <button onClick={() => { audio.ensure(); audio.startMusic(); audio.click(); dispatch({ type: 'NEXT_CHAPTER' }); }} className="pxbtn flex-1 border-mint bg-[#12240f] px-4 py-2.5 font-display text-[8px] leading-none text-mint">НАЧАТЬ ГЛАВУ {id === 'chapter1' ? 'II' : 'III'}</button>}
           <button onClick={() => { audio.ensure(); audio.startMusic(); audio.click(); dispatch({ type: 'RESTART' }); }} className="pxbtn flex-1 border-mint bg-[#12240f] px-4 py-2.5 font-display text-[8px] leading-none text-mint">
-            НОВАЯ СМЕНА
+            {s.campaign ? 'ПЕРЕИГРАТЬ ЭТУ ГЛАВУ' : 'НОВАЯ СМЕНА'}
           </button>
           <button onClick={() => { audio.click(); dispatch({ type: 'MENU' }); }} className="pxbtn border-vein bg-moss px-4 py-2.5 font-display text-[8px] leading-none text-fog">
             СЛОЖНОСТЬ
