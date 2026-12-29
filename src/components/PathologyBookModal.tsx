@@ -82,7 +82,7 @@ export function PathologyBookModal({ open, onClose }: { open: boolean; onClose: 
             <circle cx="50" cy="38" r="31" fill="none" stroke="#9e142a" strokeWidth="1.5" />
             <polygon points="50,7 68,62 21,28 79,28 32,62" fill="none" stroke="#e01d38" strokeWidth="2.2" strokeLinejoin="miter" />
           </svg>
-          <div className="font-display text-[10px] tracking-[.35em] text-[#c51c35]">ЛИЧНАЯ КНИГА ДАНИИЛА · НЕ ДЛЯ ЖИВЫХ</div>
+          <div className="font-display text-[10px] tracking-[.35em] text-[#c51c35]">КНИГА ИЗ РЮКЗАКА ДАНИИЛА · АВТОР СТЕПАН КОРОЛЁВ</div>
           <h2 className="mt-1 font-display text-xl tracking-[.12em] text-[#e2d5c8] sm:text-2xl">СЕРДЦА В МОРОЗИЛЬНИКЕ</h2>
           <div className="mt-1 text-sm italic text-[#a99b91]">Семь записей о докторе, который открыл не ту дверь</div>
           <div className="mt-2 font-display text-xs tracking-[.28em] text-[#d12a40]">СТЕПАН КОРОЛЕВ</div>
