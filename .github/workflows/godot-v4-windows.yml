@@ -22,6 +22,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Install official Godot export templates
+        run: |
+          mkdir -p /tmp/godot-templates "$HOME/.local/share/godot/export_templates/4.4.1.stable"
+          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_export_templates.tpz -O /tmp/godot-templates/export_templates.tpz
+          unzip -q /tmp/godot-templates/export_templates.tpz -d /tmp/godot-templates/unpacked
+          cp -R /tmp/godot-templates/unpacked/templates/. "$HOME/.local/share/godot/export_templates/4.4.1.stable/"
+
       - name: Validate Godot project
         run: godot --headless --path godot --editor --quit
 
