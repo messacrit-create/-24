@@ -667,9 +667,11 @@ export function reducer(s: GameState, a: Action): GameState {
           const item = n.visitors[id]?.banditItem;
           return item !== undefined && !n.ritualItems.includes(item);
         });
-        // После победы над сущностью рассвету уже не мешают обычные посетители — только незаконченные осады и открытая письмом цепочка.
+        const currentBanditPending = !!(n.current && n.visitors[n.current.id]?.banditItem);
+        // После победы над сущностью рассвету уже не мешают обычные посетители —
+        // только незаконченные осады, письмо и специальные посетители, вызванные им.
         const pending = n.potatoSurvived
-          ? (n.siren !== 'off' || n.revengeLeft > 0 || n.revengeMode || n.elderPending || ritualBanditsPending)
+          ? (n.siren !== 'off' || n.revengeLeft > 0 || n.revengeMode || n.elderPending || ritualBanditsPending || currentBanditPending)
           : (n.siren !== 'off' || n.current !== null || !n.recipientDone || n.revengeLeft > 0 || n.revengeMode || n.elderPending || ritualBanditsPending);
         if (!pending) {
           if (n.karma <= n.karmaFloor) return checkKarma(n);
