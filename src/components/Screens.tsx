@@ -30,7 +30,7 @@ function Backdrop({ tint, children }: { tint: string; children?: ReactNode }) {
 }
 
 /* ============================ МЕНЮ: ВЫБОР СЛОЖНОСТИ ============================ */
-export function Menu({ dispatch }: { dispatch: Dispatch<Action> }) {
+export function Menu({ dispatch, onStory }: { dispatch: Dispatch<Action>; onStory?: () => void }) {
   const [save] = useState(() => readSave());
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
   const [records] = useState(() => {
@@ -79,6 +79,10 @@ export function Menu({ dispatch }: { dispatch: Dispatch<Action> }) {
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
+          <button onClick={() => { audio.click(); onStory?.(); }} className="pxbtn border-[#b8df91] bg-[#1b3020] p-3 text-left text-bone hover:border-amber sm:col-span-2">
+            <div className="font-display text-[10px] leading-relaxed text-[#c7e59c]">НОВЫЙ РЕЖИМ · ЮБИЛЕЙНЫЙ</div>
+            <div className="mt-1 text-sm leading-relaxed text-fog">Изометрическое исследование города: жители, расписание, улики, дневник и больница №13. Сюжетная кампания 3.0.</div>
+          </button>
           <button onClick={() => { audio.ensure(); audio.startMusic(); audio.click(); dispatch({ type: 'START_CAMPAIGN' }); }} className="pxbtn border-mint bg-[#12240f] p-3 text-left text-bone hover:border-amber">
             <div className="font-display text-[10px] leading-relaxed text-mint">НОВАЯ ИСТОРИЯ · 3 ГЛАВЫ</div>
             <div className="mt-1 text-sm leading-relaxed text-fog">Полное расследование: аптека №24, больница №13 и последняя дверь.</div>
