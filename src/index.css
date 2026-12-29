@@ -287,3 +287,62 @@ button:focus-visible { box-shadow: 0 0 0 2px #07080a, 0 0 0 4px #f0b428, 3px 3px
   .reading-pause-stamp { font-size: 7px; letter-spacing: .06em; }
   .reading-paper::after { inset: 3px; }
 }
+
+
+/* v1.3.5: физический настенный рубильник ставней и его короткий механический ход. */
+.shutter-switch { display:block; padding:0; border:0; background:transparent; line-height:0; touch-action:manipulation; }
+.shutter-switch svg { overflow:visible; filter:drop-shadow(2px 2px 0 rgba(0,0,0,.8)); }
+.shutter-switch:hover svg { filter:brightness(1.2) drop-shadow(2px 2px 0 rgba(0,0,0,.85)); }
+.shutter-lever { transform-box:view-box; transform-origin:10px 16.2px; transition:transform .32s steps(7); }
+.shutter-switch.switch-alert svg { animation:switchAlert .7s steps(2) infinite; }
+.shutter-switch-label {
+  position:absolute; left:50%; top:-13px; transform:translateX(-50%);
+  padding:2px 4px; border:1px solid #050806; background:rgba(7,8,10,.94);
+  color:#dcd6b8; font:700 7px/1.2 "Roboto Mono",monospace;
+  letter-spacing:.06em; white-space:nowrap; opacity:0; pointer-events:none;
+}
+.shutter-switch:hover .shutter-switch-label,
+.shutter-switch:focus-visible .shutter-switch-label { opacity:1; }
+@keyframes switchAlert {
+  0%,100% { filter:drop-shadow(0 0 1px rgba(255,46,69,.15)); }
+  50% { filter:drop-shadow(0 0 5px rgba(255,46,69,.9)); }
+}
+@media (pointer:coarse) { .shutter-switch { min-width:44px; min-height:44px; } }
+
+@media (max-width:640px) {
+  .game-header {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center;
+    gap:7px 10px; padding:max(8px,env(safe-area-inset-top)) 10px 8px;
+  }
+  .game-brand { grid-column:1; grid-row:1; min-width:0; }
+  .game-time { grid-column:2; grid-row:1; justify-self:end; min-width:0; }
+  .game-siren-chip { grid-column:1 / -1; grid-row:2; justify-self:start; max-width:100%; }
+  .game-hud {
+    grid-column:1 / -1; grid-row:3; display:flex; flex-wrap:wrap;
+    justify-content:flex-start; gap:6px; min-width:0; margin-left:0;
+  }
+  .game-hud .game-header-pill { height:44px; min-height:44px; }
+  .game-hud > button { width:44px; height:44px; min-height:44px; flex:0 0 44px; }
+  .game-layout {
+    display:grid; grid-template-columns:minmax(0,1fr); align-content:start; align-items:start;
+    flex:1 0 auto; gap:12px; padding:8px 8px max(12px,env(safe-area-inset-bottom));
+  }
+  .game-scene-wrap,.game-scene-frame { width:100%; min-width:0; }
+  .game-scene-frame { max-width:100% !important; }
+  .game-panel { height:auto; min-height:460px; }
+  .game-panel > .pxframe { height:auto; min-height:460px; }
+  .pxbtn { min-height:44px; }
+  *::-webkit-scrollbar { width:6px; height:6px; }
+}
+@media (min-width:641px) and (max-width:1023px) and (orientation:landscape) {
+  .game-shell { height:100dvh; min-height:0; overflow:hidden; }
+  .game-layout {
+    display:grid; grid-template-columns:minmax(0,1.15fr) minmax(260px,1fr);
+    grid-template-rows:minmax(0,1fr); align-items:stretch; flex:1 1 0;
+    min-height:0; gap:8px; padding:8px; overflow:hidden;
+  }
+  .game-scene-wrap { align-items:center; }
+  .game-scene-frame { width:100%; max-width:min(100%,calc((100dvh - 155px) * 1.5)) !important; }
+  .game-panel { height:100%; min-height:0; overflow:hidden; }
+  .game-panel > .pxframe { height:100%; min-height:0; }
+}

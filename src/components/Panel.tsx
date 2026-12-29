@@ -181,12 +181,7 @@ export function Panel({
                 </div>
               </div>
 
-              {s.revengeLeft > 0 && s.shuttersOpen && (
-                <button onClick={() => dispatch({ type: 'TOGGLE_SHUTTERS' })} className={`pxbtn mt-3 w-full px-3 py-2.5 text-left ${TONES.blood}`}>
-                  <div className="font-display text-[10px] leading-[1.6]">ЗАКРЫТЬ СТАВНИ ЗАРАНЕЕ</div>
-                  <div className="text-[16px] leading-tight">Она вернётся через {Math.ceil(s.revengeLeft)} с</div>
-                </button>
-              )}
+
 
               <HeartTracker state={s} />
 

@@ -215,7 +215,7 @@ export function Scene({ state: s, dispatch, musicOn, onOpenRadio, onOpenInventor
   };
 
   return (
-    <div className="crt pxframe relative w-full select-none overflow-hidden bg-abyss" style={{ aspectRatio: '3 / 2' }}>
+    <div className="game-scene crt pxframe relative w-full select-none overflow-hidden bg-abyss" style={{ aspectRatio: '3 / 2' }}>
       <div className={`absolute inset-0 ${flicker ? 'flicker-scene' : 'idle-flicker'}`} style={breach ? { filter: 'saturate(.5) brightness(.8)' } : undefined}>
         <img src="images/pharmacy-px.png" alt="Ночная аптека №24" className="pixelated absolute inset-0 h-full w-full" style={{ filter: 'contrast(1.08) saturate(1.08)' }} draggable={false} />
         <div className="scene-detail-overlay pointer-events-none absolute inset-0 z-[2]" aria-hidden />
@@ -383,22 +383,38 @@ export function Scene({ state: s, dispatch, musicOn, onOpenRadio, onOpenInventor
         )}
       </div>
 
-      {/* кнопка ставней */}
+      {/* Настенный рубильник ставней — единственная точка управления защитой. */}
       <button
+        type="button"
+        role="switch"
+        aria-checked={!s.shuttersOpen}
+        aria-label={s.shuttersOpen ? 'Закрыть ставни настенным рубильником' : 'Открыть ставни настенным рубильником'}
+        title={s.shuttersOpen ? 'РУБИЛЬНИК: ОПУСТИТЬ СТАВНИ' : 'РУБИЛЬНИК: ПОДНЯТЬ СТАВНИ'}
         onClick={shutterClick}
-        className={`pxbtn absolute left-1/2 z-[45] w-max -translate-x-1/2 px-2 py-1.5 font-display text-[8px] leading-none  ${
-          s.siren === 'warning' && s.shuttersOpen ? 'anim-blink border-blood bg-[#3a0810] text-blood'
-            : s.siren === 'siege' ? (s.revengeMode ? 'anim-blink border-blood bg-pine text-blood' : 'border-mint bg-pine text-mint')
-            : breach ? 'border-blood/50 bg-abyss text-blood/70'
-            : 'border-vein bg-pine text-fog hover:text-mint'
-        }`}
-        style={{ top: py(100) }}
+        className={'shutter-switch hotspot absolute z-[45] ' + (s.siren === 'warning' && s.shuttersOpen ? 'switch-alert' : '')}
+        style={{ left: px(42), top: py(8), width: px(14), height: py(22) }}
       >
-        {s.siren === 'warning' && s.shuttersOpen ? (s.revengeMode ? `ОНА ВЕРНУЛАСЬ! СТАВНИ! ${Math.ceil(s.warningLeft)}` : `ЗАКРЫТЬ СТАВНИ! ${Math.ceil(s.warningLeft)}`)
-          : s.siren === 'siege' ? (s.revengeMode ? `ВОЙ И СТУК ${Math.ceil(s.siegeLeft)} С · ДЕРЖАТЬ` : `ДЕРЖАТЬСЯ ${Math.ceil(s.siegeLeft)} С · НЕ ОТКРЫВАТЬ`)
-          : breach ? 'СТАВНИ БЕСПОЛЕЗНЫ'
-          : s.shuttersDamage > 0 ? (s.shuttersOpen ? 'СТАВНИ ПОВРЕЖДЕНЫ · ЗАКРЫТЬ' : 'СТАВНИ ПОВРЕЖДЕНЫ · РЕМОНТ')
-          : s.shuttersOpen ? 'ЗАКРЫТЬ СТАВНИ' : 'ОТКРЫТЬ СТАВНИ'}
+        <svg viewBox="0 0 20 30" className="block h-full w-full" shapeRendering="crispEdges" aria-hidden>
+          <rect x="1" y="1" width="18" height="28" fill="#111812" stroke="#050806" strokeWidth="1" />
+          <rect x="3" y="3" width="14" height="24" fill="#4a5548" stroke="#99977a" strokeWidth=".7" />
+          <path d="M4 4H16 M4 26H16" stroke="#7f8a70" strokeWidth=".6" />
+          <circle cx="4.5" cy="4.5" r=".8" fill="#c7b995" />
+          <circle cx="15.5" cy="4.5" r=".8" fill="#c7b995" />
+          <circle cx="4.5" cy="25.5" r=".8" fill="#c7b995" />
+          <circle cx="15.5" cy="25.5" r=".8" fill="#c7b995" />
+          <rect x="4" y="7" width="3" height="2" fill={s.shuttersOpen ? '#ff3047' : '#512029'} />
+          <rect x="13" y="7" width="3" height="2" fill={s.shuttersOpen ? '#29432a' : '#8df06a'} />
+          <g className="shutter-lever" style={{ transform: s.shuttersOpen ? 'rotate(-32deg)' : 'rotate(32deg)' }}>
+            <rect x="9.1" y="7.5" width="1.8" height="8.8" fill="#bfc6b4" stroke="#303a30" strokeWidth=".6" />
+            <rect x="7.2" y="4.8" width="5.6" height="4.2" fill="#9a2929" stroke="#3c1012" strokeWidth=".8" />
+            <path d="M8.2 5.7H11.8" stroke="#e17861" strokeWidth=".8" />
+          </g>
+          <circle cx="10" cy="16.2" r="2.5" fill="#20291f" stroke="#d5c9a5" strokeWidth=".8" />
+          <circle cx="10" cy="16.2" r=".8" fill="#cbb78b" />
+          <path d="M6 22.5H14" stroke="#1b241b" strokeWidth="1.2" />
+          {s.shuttersDamage > 0 && <path d="M13 18L11.5 20L13 22" fill="none" stroke="#f0b428" strokeWidth=".9" />}
+        </svg>
+        <span className="shutter-switch-label">СТАВНИ</span>
       </button>
 
       {/* красная пульсация сирены */}

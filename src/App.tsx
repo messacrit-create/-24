@@ -186,9 +186,9 @@ export default function App() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-abyss lg:h-dvh lg:overflow-hidden">
-      <header className="relative z-20 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b-2 border-vein bg-pine px-3 py-2">
-        <div className="flex items-center gap-2">
+    <div className="game-shell flex min-h-dvh flex-col bg-abyss lg:h-dvh lg:overflow-hidden">
+      <header className="game-header relative z-20 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b-2 border-vein bg-pine px-3 py-2">
+        <div className="game-brand flex items-center gap-2">
           <svg viewBox="0 0 7 7" className="h-6 w-6 text-mint" shapeRendering="crispEdges" aria-hidden>
             <rect x="2" y="0" width="3" height="7" fill="currentColor" /><rect x="0" y="2" width="7" height="3" fill="currentColor" />
           </svg>
@@ -198,7 +198,7 @@ export default function App() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="game-time flex items-center gap-2.5">
           <div className={`font-display text-[16px] leading-none sm:text-[24px] ${s.timeFrozen ? 'text-blood led-red' : 'text-mint led-glow'}`}>
             {s.endlessMode ? 'БЕСКОНЕЧНАЯ СМЕНА' : clockAt(s.elapsed, s.shiftSeconds)}
           </div>
@@ -210,17 +210,17 @@ export default function App() {
           </div>
         </div>
 
-        <div className={`border-2 px-2 py-1.5 font-display text-[8px] leading-none ${sirenChip.cls}`}>{sirenChip.label}</div>
+        <div className={`game-siren-chip border-2 px-2 py-1.5 font-display text-[8px] leading-none ${sirenChip.cls}`}>{sirenChip.label}</div>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="game-hud ml-auto flex flex-wrap items-center gap-2">
           <button onClick={() => { audio.bookFlip(); dispatch({ type: 'OPEN_BOOK' }); }} className="pxbtn hidden h-8 items-center border-amber bg-[#2a2008] px-2 font-display text-[8px] leading-none text-amber sm:flex" title="Книга провизора">
             КНИГА
           </button>
-          <div className={`flex h-8 items-center gap-1.5 border-2 bg-abyss px-2 ${heartBlink ? 'border-amber' : 'border-vein'}`} title={s.heart === 'fridge' ? 'Сердце Х-01 лежит в холодильнике (−4°C)' : s.heart === 'counter' ? 'Живое сердце на прилавке — уберите в холодильник!' : 'Статус спецгруза Х-01'}>
+          <div className={`game-header-pill flex h-8 items-center gap-1.5 border-2 bg-abyss px-2 ${heartBlink ? 'border-amber' : 'border-vein'}`} title={s.heart === 'fridge' ? 'Сердце Х-01 лежит в холодильнике (−4°C)' : s.heart === 'counter' ? 'Живое сердце на прилавке — уберите в холодильник!' : 'Статус спецгруза Х-01'}>
             <div className={`flex items-center justify-center ${heartBlink}`}><AnatomicalHeartSvg className="h-6 w-5" /></div>
             <span className="font-display text-[8px] leading-none text-fog">Х-01</span>
           </div>
-          <div className={`relative flex h-8 items-center gap-2 border-2 bg-abyss px-2 ${danger ? 'border-blood' : 'border-vein'}`} title={`Смена оборвётся, если карма упадёт до ${s.karmaFloor}`}>
+          <div className={`game-header-pill relative flex h-8 items-center gap-2 border-2 bg-abyss px-2 ${danger ? 'border-blood' : 'border-vein'}`} title={`Смена оборвётся, если карма упадёт до ${s.karmaFloor}`}>
             <div>
               <div className="font-display text-[8px] leading-none text-fog">КАРМА</div>
               <div className={`mt-1 font-display text-[8px] leading-none ${danger ? 'anim-blink text-blood' : 'text-blood/70'}`}>ПРЕДЕЛ {s.karmaFloor}</div>
@@ -247,9 +247,9 @@ export default function App() {
         </div>
       </header>
 
-      <main className="grid min-h-0 flex-1 gap-4 p-3 lg:grid-cols-[minmax(0,1.5fr)_minmax(360px,1fr)]">
-        <div className="flex min-h-0 items-start justify-center lg:items-center">
-          <div className="w-full" style={{ maxWidth: 'min(100%, calc((100dvh - 120px) * 1.5))' }}>
+      <main className="game-layout grid min-h-0 flex-1 gap-4 p-3 lg:grid-cols-[minmax(0,1.5fr)_minmax(360px,1fr)]">
+        <div className="game-scene-wrap flex min-h-0 min-w-0 items-start justify-center lg:items-center">
+          <div className="game-scene-frame w-full min-w-0" style={{ maxWidth: 'min(100%, calc((100dvh - 120px) * 1.5))' }}>
             <Scene
               state={s} dispatch={dispatch} musicOn={musicOn && !muted}
               onToggleMusic={() => { audio.ensure(); setMusicOn(m => !m); }}
@@ -257,7 +257,7 @@ export default function App() {
             />
           </div>
         </div>
-        <div className="min-h-0 lg:h-auto">
+        <div className="game-panel min-h-0 min-w-0 lg:h-auto">
           <Panel
             state={s} dispatch={dispatch} onOpenRadio={openRadio}
             trackTitle={curTrack.title} musicOn={musicOn && !muted}
