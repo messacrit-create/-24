@@ -83,7 +83,9 @@ function readSave(): Save {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return initial;
     const p = JSON.parse(raw) as Partial<Save>;
-    return { ...initial, ...p, district: p.district ?? 'center', questStage: p.questStage ?? 0, items: p.items ?? [], ending: p.ending ?? null, visitedPlaces: p.visitedPlaces ?? [], choices: p.choices ?? {}, trust: p.trust ?? {}, clues: p.clues ?? [], tasks: p.tasks ?? [], visited: p.visited ?? [] };
+    const legacyOrder = ['letter','receipt','voice','route','symbol','cable','police','hospital-log','morgue','archive','photo'];
+    const migratedStage = legacyOrder.reduce((stage,id,index) => (p.clues ?? []).includes(id) ? Math.max(stage,index+1) : stage, 0);
+    return { ...initial, ...p, district: p.district ?? 'center', questStage: p.questStage ?? migratedStage, items: p.items ?? [], ending: p.ending ?? null, visitedPlaces: p.visitedPlaces ?? [], choices: p.choices ?? {}, trust: p.trust ?? {}, clues: p.clues ?? [], tasks: p.tasks ?? [], visited: p.visited ?? [] };
   } catch { return initial; }
 }
 const clamp = (n:number,min:number,max:number) => Math.max(min,Math.min(max,n));
