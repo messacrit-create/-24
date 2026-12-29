@@ -34,7 +34,7 @@
   "main": "electron-main.cjs",
   "build": {
     "appId": "com.messacrit.pharmacy24.nightshift11",
-    "productName": "Аптека 24 — Ночная смена 2.0",
+    "productName": "Аптека 24 — Ночная смена 2.0.0",
     "copyright": "Автор идеи: Воронин Дмитрий",
     "directories": {
       "output": "release"
