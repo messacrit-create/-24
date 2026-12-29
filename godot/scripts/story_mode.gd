@@ -1,12 +1,12 @@
 extends Node2D
 
 const DISTRICTS := [
-	{"id":"center","name":"ЦЕНТР","unlock":0,"tint":"#455747","spawn":[470,520],"description":"Аптека, продуктовый, остановка и старый клуб."},
-	{"id":"residential","name":"ЖИЛМАССИВ","unlock":1,"tint":"#4d584b","spawn":[470,520],"description":"Панельные дворы, квартира Ларисы и отделение милиции."},
-	{"id":"industrial","name":"ПРОМЗОНА","unlock":4,"tint":"#514b40","spawn":[470,520],"description":"Котельная, автопарк и гаражный кооператив."},
-	{"id":"hospital","name":"БОЛЬНИЧНЫЙ ГОРОДОК","unlock":6,"tint":"#465552","spawn":[470,520],"description":"Больница №13, морг и закрытый архив."},
-	{"id":"outskirts","name":"ОКРАИНА","unlock":8,"tint":"#3f5147","spawn":[470,520],"description":"Старая автостанция, лесополоса и насосная."},
-	{"id":"otherworld","name":"ВТОРОЙ ЮБИЛЕЙНЫЙ","unlock":12,"tint":"#37354b","spawn":[470,520],"description":"Зеркальная площадь и отражённые здания города."}
+	{"id":"center","name":"ЦЕНТР","unlock":0,"tint":"#455747","spawn":[470,410],"description":"Аптека, продуктовый, остановка и старый клуб."},
+	{"id":"residential","name":"ЖИЛМАССИВ","unlock":1,"tint":"#4d584b","spawn":[370,320],"description":"Панельные дворы, квартира Ларисы и отделение милиции."},
+	{"id":"industrial","name":"ПРОМЗОНА","unlock":4,"tint":"#514b40","spawn":[300,240],"description":"Котельная, автопарк и гаражный кооператив."},
+	{"id":"hospital","name":"БОЛЬНИЧНЫЙ ГОРОДОК","unlock":6,"tint":"#465552","spawn":[500,230],"description":"Больница №13, морг и закрытый архив."},
+	{"id":"outskirts","name":"ОКРАИНА","unlock":8,"tint":"#3f5147","spawn":[700,370],"description":"Старая автостанция, лесополоса и насосная."},
+	{"id":"otherworld","name":"ВТОРОЙ ЮБИЛЕЙНЫЙ","unlock":12,"tint":"#37354b","spawn":[470,250],"description":"Зеркальная площадь и отражённые здания города."}
 ]
 
 const QUESTS := [
@@ -472,6 +472,8 @@ func _choose_ending(id: String) -> void:
 	_show_dialog(title, body)
 
 func _show_dialog(title: String, body: String) -> void:
+	interior_panel.visible = false
+	ending_panel.visible = false
 	dialogue_title.text = title
 	dialogue_text.text = body
 	dialogue_panel.visible = true

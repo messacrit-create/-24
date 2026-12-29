@@ -57,6 +57,16 @@ jobs:
             exit 1
           fi
 
+      - name: Launch investigation scene smoke test
+        shell: bash
+        run: |
+          set -euxo pipefail
+          godot --headless --path godot --quit-after 120 res://scenes/story.tscn 2>&1 | tee "$RUNNER_TEMP/godot-story-runtime.log"
+          if grep -E "SCRIPT ERROR|Parse Error|Invalid call|Invalid set index" "$RUNNER_TEMP/godot-story-runtime.log"; then
+            echo "Investigation smoke test detected a script error."
+            exit 1
+          fi
+
       - name: Export Windows x64 executable
         shell: bash
         run: |

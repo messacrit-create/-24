@@ -30,6 +30,8 @@ func _ready() -> void:
 	_refresh_shift_hud()
 
 func _process(_delta: float) -> void:
+	if Input.is_action_just_pressed("story"):
+		get_tree().change_scene_to_file("res://scenes/story.tscn")
 	_update_interaction_target()
 	if Input.is_action_just_pressed("interact"):
 		_interact()
@@ -132,6 +134,7 @@ func _build_hud() -> void:
 	siren_label.add_theme_font_size_override("font_size", 14)
 	hud.add_child(siren_label)
 
+	_add_action_button("РАССЛЕДОВАНИЕ  [T]", Vector2(18, 110), func(): get_tree().change_scene_to_file("res://scenes/story.tscn"))
 	_add_action_button("ВЫДАТЬ  [F]", Vector2(790, 390), func(): shift_manager.decide(true))
 	_add_action_button("ОТКАЗАТЬ  [R]", Vector2(900, 390), func(): shift_manager.decide(false))
 	_add_action_button("КНИГА  [B]", Vector2(1020, 390), func(): shift_manager.toggle_book())
