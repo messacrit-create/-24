@@ -11,6 +11,7 @@ on:
       - 'vite.config.ts'
       - 'electron-main.cjs'
       - 'index.html'
+      - '.github/workflows/windows-exe.yml'
 permissions:
   contents: read
 jobs:
