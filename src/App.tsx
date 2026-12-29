@@ -5,7 +5,7 @@ import { DIFFICULTIES, clockAt } from './game/data';
 import { TRACKS } from './game/music';
 import { Scene } from './components/Scene';
 import { Panel } from './components/Panel';
-import { DebugGallery, Ending, Intro, Menu, MistakeModal, PauseOverlay } from './components/Screens';
+import { DebugGallery, Ending, Intro, Menu, MistakeModal, PauseOverlay, ChapterEventModal } from './components/Screens';
 import { ReferenceBookModal } from './components/ReferenceBookModal';
 import { NewspaperModal } from './components/NewspaperModal';
 import { RadioModal } from './components/RadioModal';
@@ -194,7 +194,7 @@ export default function App() {
           </svg>
           <div>
             <div className="font-display text-[8px] leading-[1.5] text-bone">АПТЕКА №24</div>
-            <div className="font-display text-[8px] leading-[1.5] text-mintdim">{s.endlessMode ? 'РЕЖИМ БЕЗ ОГРАНИЧЕНИЯ ВРЕМЕНИ' : d.label.toUpperCase()}</div>
+            <div className="font-display text-[8px] leading-[1.5] text-mintdim">{s.campaign ? `ГЛАВА ${s.chapter}/3 · ${s.chapter === 1 ? 'НОЧНАЯ СМЕНА' : s.chapter === 2 ? 'БОЛЬНИЦА №13' : 'ПОСЛЕДНЯЯ ДВЕРЬ'}` : s.endlessMode ? 'РЕЖИМ БЕЗ ОГРАНИЧЕНИЯ ВРЕМЕНИ' : d.label.toUpperCase()}</div>
           </div>
         </div>
 
@@ -276,6 +276,7 @@ export default function App() {
       <PathologyBookModal open={s.pathologyBookOpen} onClose={() => dispatch({ type: 'CLOSE_PATHOLOGY_BOOK' })} />
       <InventoryModal open={inventoryOpen && s.phase === 'shift'} state={s} onClose={() => setInventoryOpen(false)} onReadBook={() => { setInventoryOpen(false); audio.bookFlip(); dispatch({ type: 'OPEN_PATHOLOGY_BOOK' }); }} onStartRitual={() => { setInventoryOpen(false); dispatch({ type: 'START_RITUAL' }); }} />
       <MistakeModal state={s} dispatch={dispatch} />
+      <ChapterEventModal state={s} dispatch={dispatch} />
       <PauseOverlay state={s} dispatch={dispatch} />
       <RadioModal
         open={radioOpen && s.phase === 'shift'}
