@@ -6,6 +6,7 @@ on:
       - feature/4.0-godot-rebuild
     paths:
       - "godot/**"
+      - "installer/**"
       - ".github/workflows/godot-v4-windows.yml"
   workflow_dispatch:
 
@@ -18,9 +19,9 @@ concurrency:
 
 jobs:
   export-windows:
-    name: Validate and export Windows x64
+    name: Validate, smoke-test and export Windows x64
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -46,6 +47,16 @@ jobs:
           godot --version
           godot --headless --path godot --editor --quit
 
+      - name: Launch main scene smoke test
+        shell: bash
+        run: |
+          set -euxo pipefail
+          godot --headless --path godot --quit-after 120 2>&1 | tee "$RUNNER_TEMP/godot-runtime.log"
+          if grep -E "SCRIPT ERROR|Parse Error|Invalid call|Invalid set index" "$RUNNER_TEMP/godot-runtime.log"; then
+            echo "Runtime smoke test detected a script error."
+            exit 1
+          fi
+
       - name: Export Windows x64 executable
         shell: bash
         run: |
@@ -53,22 +64,59 @@ jobs:
           mkdir -p build/windows
           godot --headless --path godot --export-release "Windows Desktop" "$GITHUB_WORKSPACE/build/windows/Apteka24.exe"
           test -s "$GITHUB_WORKSPACE/build/windows/Apteka24.exe"
+          cp build/windows/Apteka24.exe ./Apteka24.exe
+          cp godot/README.md ./README.txt
 
       - name: Package portable build
         shell: bash
         run: |
           set -euxo pipefail
-          cp godot/README.md build/windows/README.txt
-          cd build/windows
-          zip -r ../../Apteka24-v4.0.0-Windows-x64.zip .
-          test -s ../../Apteka24-v4.0.0-Windows-x64.zip
+          zip -j Apteka24-v4.0.0-Windows-x64.zip Apteka24.exe README.txt
+          test -s Apteka24-v4.0.0-Windows-x64.zip
 
-      - name: Upload Windows build
+      - name: Upload portable Windows build
         uses: actions/upload-artifact@v4
         with:
           name: Apteka24-v4.0.0-Godot-Windows-x64
           path: |
-            build/windows/Apteka24.exe
+            Apteka24.exe
             Apteka24-v4.0.0-Windows-x64.zip
+            README.txt
+          if-no-files-found: error
+          retention-days: 30
+
+  package-installer:
+    name: Create Windows installer
+    needs: export-windows
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download portable build
+        uses: actions/download-artifact@v4
+        with:
+          name: Apteka24-v4.0.0-Godot-Windows-x64
+          path: .
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --yes --no-progress
+
+      - name: Compile installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { throw "Inno Setup compiler not found: $iscc" }
+          & $iscc /Qp installer/Apteka24.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path "build/installer/Apteka24-Setup-4.0.0.exe")) { throw "Installer output missing" }
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: Apteka24-v4.0.0-Windows-Installer
+          path: build/installer/Apteka24-Setup-4.0.0.exe
           if-no-files-found: error
           retention-days: 30
