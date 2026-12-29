@@ -281,7 +281,7 @@ func _label(parent: Control, pos: Vector2, dimensions: Vector2, font_size: int, 
 	parent.add_child(label)
 	return label
 
-func _make_panel(parent: Control, pos: Vector2, dimensions: Vector2, heading: String) -> ColorRect:
+func _make_panel(parent: Node, pos: Vector2, dimensions: Vector2, heading: String) -> ColorRect:
 	var panel := ColorRect.new()
 	panel.position = pos
 	panel.size = dimensions
@@ -491,8 +491,8 @@ func _refresh_ui() -> void:
 			district_name = d.name
 			break
 	header_label.text = "ЮБИЛЕЙНЫЙ  ·  ДАНИИЛ  ·  ДЕНЬ %d  ·  %s" % [day, _time_text()]
-	var quest_name := "ФИНАЛ" if stage >= 16 else QUESTS[clampi(stage, 0, QUESTS.size() - 1)]
-	var quest_body := "Расследование завершено." if stage >= 16 else QUEST_TEXT[clampi(stage, 0, QUEST_TEXT.size() - 1)]
+	var quest_name: String = "ФИНАЛ" if stage >= 16 else str(QUESTS[clampi(stage, 0, QUESTS.size() - 1)])
+	var quest_body: String = "Расследование завершено." if stage >= 16 else str(QUEST_TEXT[clampi(stage, 0, QUEST_TEXT.size() - 1)])
 	quest_label.text = "%s  /  %s\n%s" % [district_name, quest_name, quest_body]
 	stats_label.text = "%s\n₽ %d    ЭНЕРГИЯ %d%%\nУЛИКИ %d/15    ПРЕДМЕТЫ %d" % [district_name, money, roundi(energy), clues.size(), items.size()]
 	prompt_label.text = "E  —  %s" % nearest.name if not nearest.is_empty() and modal == "" else "WASD — движение · M — карта · J — улики · I — рюкзак · E — осмотр · H — отдых"
