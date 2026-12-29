@@ -232,3 +232,15 @@ body {
     repeating-linear-gradient(0deg, transparent 0 7px, rgba(220, 230, 190, .035) 7px 8px),
     linear-gradient(115deg, transparent 0 48%, rgba(0, 0, 0, .13) 49%, transparent 52%);
 }
+
+/* Нечастые визуальные аномалии в пустой аптеке. */
+@keyframes anomalyFlicker {
+  0%, 100% { opacity: .08; filter: blur(.2px); }
+  18% { opacity: .52; }
+  27% { opacity: .18; }
+  42% { opacity: .68; }
+  56% { opacity: .24; }
+  73% { opacity: .58; }
+  88% { opacity: .12; }
+}
+.anim-anomaly { animation: anomalyFlicker 2.8s steps(5, end) infinite; }
