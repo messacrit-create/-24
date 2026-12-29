@@ -661,10 +661,16 @@ export function reducer(s: GameState, a: Action): GameState {
 
       // ---- конец смены: 06:00 не наступит, пока ночь не получит ответ ----
       if (!n.endlessMode && (n.timeFrozen || t >= D)) {
-        // После победы над сущностью рассвету уже не мешают обычные посетители — только незаконченные осады.
+        // Полученное письмо открывает отдельную цепочку: неотпущенные бандиты
+        // должны успеть подойти даже после остановки часов на 05:59.
+        const ritualBanditsPending = n.ritualLetter && n.queue.slice(n.queueIdx).some(id => {
+          const item = n.visitors[id]?.banditItem;
+          return item !== undefined && !n.ritualItems.includes(item);
+        });
+        // После победы над сущностью рассвету уже не мешают обычные посетители — только незаконченные осады и открытая письмом цепочка.
         const pending = n.potatoSurvived
-          ? (n.siren !== 'off' || n.revengeLeft > 0 || n.revengeMode || n.elderPending)
-          : (n.siren !== 'off' || n.current !== null || !n.recipientDone || n.revengeLeft > 0 || n.revengeMode || n.elderPending);
+          ? (n.siren !== 'off' || n.revengeLeft > 0 || n.revengeMode || n.elderPending || ritualBanditsPending)
+          : (n.siren !== 'off' || n.current !== null || !n.recipientDone || n.revengeLeft > 0 || n.revengeMode || n.elderPending || ritualBanditsPending);
         if (!pending) {
           if (n.karma <= n.karmaFloor) return checkKarma(n);
           return {
@@ -688,9 +694,23 @@ export function reducer(s: GameState, a: Action): GameState {
         if (!n.recipientDone && !n.current && n.siren === 'off') {
           if (n.shuttersOpen) {
             n = spawn({ ...n, recipientDone: true }, 'recipient');
+            return n;
           } else if (!n.waitingHint) {
             n = { ...n, waitingHint: true };
             n = toast(n, 'ЗА СТАВНЯМИ КТО-ТО ЖДЁТ', 'info', 'Он очень терпелив. Откройте ставни.', 10);
+          }
+        }
+        if (n.ritualLetter && !n.current && n.siren === 'off' && n.shuttersOpen) {
+          const banditIndex = n.queue.findIndex((id, i) => {
+            if (i < n.queueIdx) return false;
+            const item = n.visitors[id]?.banditItem;
+            return item !== undefined && !n.ritualItems.includes(item);
+          });
+          if (banditIndex >= 0) {
+            const id = n.queue[banditIndex];
+            const queue = [...n.queue];
+            queue.splice(banditIndex, 1);
+            return spawn({ ...n, queue }, id);
           }
         }
         return checkKarma(n);
