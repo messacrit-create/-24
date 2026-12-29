@@ -99,15 +99,15 @@ jobs:
           p.write_text(s2)
           PY
 
-      - name: Set Android app version to 2.0.0
+      - name: Set Android app version to 3.0.0
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
           p = Path("android/app/build.gradle")
           s = p.read_text()
-          s, n1 = re.subn(r'versionCode\s+\d+', 'versionCode 9', s, count=1)
-          s, n2 = re.subn(r'versionName\s+"[^"]+"', 'versionName "2.0.0"', s, count=1)
+          s, n1 = re.subn(r'versionCode\s+\d+', 'versionCode 10', s, count=1)
+          s, n2 = re.subn(r'versionName\s+"[^"]+"', 'versionName "3.0.0"', s, count=1)
           if n1 != 1 or n2 != 1:
               raise SystemExit("Could not set Android versionCode/versionName")
           p.write_text(s)
@@ -123,7 +123,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Apteka-24-Night-Shift-2.0.0-Android-12-plus
+          name: Apteka-24-Yubileynyy-3.0.0-Android-12-plus
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
