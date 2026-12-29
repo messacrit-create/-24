@@ -643,12 +643,18 @@ export function reducer(s: GameState, a: Action): GameState {
             n = log(n, 'Курьер всучил вам термоконтейнер: «Прячь! Я тут не останусь!» — и выбежал. Сердце на прилавке.', 'danger');
           } else {
             const fled = v.kind === 'customer' && !n.current.leavingUntil;
+            const interruptedBandit = !!(
+              fled && v.banditItem && n.ritualLetter && !n.ritualItems.includes(v.banditItem)
+            );
             n = {
               ...n, current: null,
+              queue: interruptedBandit ? [n.current.id, ...n.queue] : n.queue,
               arrived: fled ? n.arrived - 1 : n.arrived,
               recipientDone: v.kind === 'recipient' ? false : n.recipientDone,
             };
-            n = log(n, `${v.name} бросает всё и выбегает, едва завыла сирена.`, 'info');
+            n = log(n, interruptedBandit
+              ? `${v.name} бросает всё и убегает от сирены. Его фальшивый рецепт ещё дождётся тебя после тревоги.`
+              : `${v.name} бросает всё и выбегает, едва завыла сирена.`, 'info');
           }
         }
         if (!n.courierDone && n.heart === 'none') {
