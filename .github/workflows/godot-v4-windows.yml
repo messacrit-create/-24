@@ -118,15 +118,16 @@ jobs:
         run: |
           $setup = "build/installer/Apteka24-Setup-4.0.0.exe"
           $installDir = Join-Path $env:RUNNER_TEMP "Apteka24-Installer-SmokeTest"
-          & $setup /VERYSILENT /SUPPRESSMSGBOXES /NORESTART "/DIR=$installDir"
-          if ($LASTEXITCODE -ne 0) { throw "Silent installer returned exit code $LASTEXITCODE" }
+          $installProcess = Start-Process -FilePath (Resolve-Path $setup).Path -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=$installDir") -Wait -PassThru -NoNewWindow
+          if ($installProcess.ExitCode -ne 0) { throw "Silent installer returned exit code $($installProcess.ExitCode)" }
           $installedExe = Join-Path $installDir "Apteka24.exe"
           if (!(Test-Path $installedExe)) { throw "Installed game executable was not found" }
           if ((Get-Item $installedExe).Length -lt 1000000) { throw "Installed game executable is unexpectedly small" }
           $uninstaller = Join-Path $installDir "unins000.exe"
           if (!(Test-Path $uninstaller)) { throw "Uninstaller was not created" }
-          & $uninstaller /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
-          if ($LASTEXITCODE -ne 0) { throw "Silent uninstaller returned exit code $LASTEXITCODE" }
+          $uninstallProcess = Start-Process -FilePath $uninstaller -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART") -Wait -PassThru -NoNewWindow
+          if ($uninstallProcess.ExitCode -ne 0) { throw "Silent uninstaller returned exit code $($uninstallProcess.ExitCode)" }
+          if (Test-Path $installedExe) { throw "Uninstall did not remove the game executable" }
 
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
