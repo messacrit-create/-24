@@ -379,7 +379,7 @@ export function reducer(s: GameState, a: Action): GameState {
     case 'ANSWER_ELDER': {
       if (!s.current || s.visitors[s.current.id]?.kind !== 'elder' || s.current.leavingUntil || s.ritualLetter) return s;
       let n: GameState = { ...s, ritualLetter: true };
-      n = toast(n, 'ПИСЬМО В РЮКЗАКЕ', 'good', 'Пожилой посетитель передал конверт Ларисы.');
+      n = toast(n, 'ПИСЬМО В РЮКЗАКЕ', 'good', 'Теперь начнут приходить трое ребят со двора.');
       n = log(n, 'Вы сказали, что Лариса уволилась. Пожилой посетитель тяжело вздохнул, долго причитал, затем вложил вам в руку запечатанный конверт. Письмо автоматически убрано в рюкзак.', 'info');
       return resolveCurrent(n, '«Господи, значит, и до неё добрались… Возьми. Лариса велела передать это тому, кто останется после сердца. Не открывай дверь, пока не будешь готов».', 5);
     }
