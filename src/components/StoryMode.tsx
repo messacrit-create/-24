@@ -129,6 +129,21 @@ export function StoryMode({ onBack }: { onBack: () => void }) {
   const [notice,setNotice]=useState('Юбилейный не спит. Начни с аптечной книги.');
   const [moving,setMoving]=useState(false);
   const [soundOn,setSoundOn]=useState(false);
+  const [musicOn,setMusicOn]=useState(false);
+  useEffect(()=>{
+    if(!musicOn)return;
+    let ctx:AudioContext|undefined;
+    try{
+      ctx=new window.AudioContext();
+      const master=ctx.createGain();master.gain.value=0.012;
+      const filter=ctx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=260;
+      master.connect(filter);filter.connect(ctx.destination);
+      [55,82.41,110].forEach((frequency,index)=>{const osc=ctx!.createOscillator();const gain=ctx!.createGain();osc.type=index===1?'triangle':'sine';osc.frequency.value=frequency;gain.gain.value=index===0?0.55:index===1?0.22:0.1;osc.connect(gain);gain.connect(master);osc.start();});
+      const lfo=ctx.createOscillator();const lfoGain=ctx.createGain();lfo.frequency.value=0.07;lfoGain.gain.value=0.003;lfo.connect(lfoGain);lfoGain.connect(master.gain);lfo.start();
+      void ctx.resume();
+    }catch{}
+    return()=>{if(ctx)void ctx.close();};
+  },[musicOn]);
   const playTone=useCallback((frequency:number,duration=0.09)=>{if(!soundOn)return;try{const ctx=new window.AudioContext();const osc=ctx.createOscillator();const gain=ctx.createGain();osc.type='triangle';osc.frequency.value=frequency;gain.gain.setValueAtTime(0.035,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+duration);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+duration);osc.onended=()=>{void ctx.close();};}catch{}},[soundOn]);
   const district=(s.district??'center') as DistrictId;
   const weather=['Пасмурно','Мелкий дождь','Туман','Мокрый снег'][(s.day+Math.max(0,districts.findIndex(d=>d.id===district)))%4];
@@ -260,7 +275,7 @@ export function StoryMode({ onBack }: { onBack: () => void }) {
   return <div className="fixed inset-0 z-[120] flex flex-col bg-[#101713] text-[#e4dfc7]">
     <header className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#53664e] bg-[#18251c] px-3 py-2">
       <div><div className="font-display text-sm text-[#b8df91]">ЮБИЛЕЙНЫЙ · СЮЖЕТНАЯ КАМПАНИЯ</div><div className="text-xs text-[#9aa88f]">ДЕНИС · ДЕНЬ {s.day} · {phase} · {districtOf(district).name}</div></div>
-      <div className="flex flex-wrap items-center gap-3 text-xs"><span>{weatherIcon} {weather}</span><b className="text-lg text-[#b8df91]">{timeText(s.minute)}</b><span>₽ {s.money}</span><span>ЭНЕРГИЯ {Math.round(s.energy)}%</span><button className="border border-[#78916c] px-2 py-1" onClick={()=>setSoundOn(v=>!v)}>ЗВУК: {soundOn?'ВКЛ':'ВЫКЛ'}</button><button className="border border-[#78916c] px-2 py-1" onClick={onBack}>В МЕНЮ</button></div>
+      <div className="flex flex-wrap items-center gap-3 text-xs"><span>{weatherIcon} {weather}</span><b className="text-lg text-[#b8df91]">{timeText(s.minute)}</b><span>₽ {s.money}</span><span>ЭНЕРГИЯ {Math.round(s.energy)}%</span><button className="border border-[#78916c] px-2 py-1" onClick={()=>setSoundOn(v=>!v)}>ЭФФЕКТЫ: {soundOn?'ВКЛ':'ВЫКЛ'}</button><button className="border border-[#78916c] px-2 py-1" onClick={()=>setMusicOn(v=>!v)}>АТМОСФЕРА: {musicOn?'ВКЛ':'ВЫКЛ'}</button><button className="border border-[#78916c] px-2 py-1" onClick={onBack}>В МЕНЮ</button></div>
     </header>
     <main className="relative min-h-0 flex-1 overflow-hidden">
       <svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" className="h-full w-full" role="img" aria-label={`Район ${districtOf(district).name} городка Юбилейный`}>
