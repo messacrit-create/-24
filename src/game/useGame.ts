@@ -107,6 +107,7 @@ export interface GameState {
   chapter: 1 | 2 | 3;
   chapterBeat: number;
   chapterEvidence: string[];
+  chapterEvent: string | null;
 }
 
 export type Action =
@@ -117,6 +118,7 @@ export type Action =
   | { type: 'START_ENDLESS'; seed?: number }
   | { type: 'START_CAMPAIGN' }
   | { type: 'NEXT_CHAPTER'; seed?: number }
+  | { type: 'DISMISS_CHAPTER_EVENT' }
   | { type: 'RESTART'; seed?: number }
   | { type: 'MENU' }
   | { type: 'LOAD'; state: GameState }
@@ -170,7 +172,7 @@ export function baseState(): GameState {
     mistakeReveal: null, prevNames: [],
     dinnerGiven: false, entityTricked: false, revengeLeft: 0, revengeMode: false, potatoSurvived: false,
     elderPending: false, ritualLetter: false, ritualItems: [], ritualStartedAt: null,
-    campaign: false, chapter: 1, chapterBeat: 0, chapterEvidence: [],
+    campaign: false, chapter: 1, chapterBeat: 0, chapterEvidence: [], chapterEvent: null,
   };
 }
 
@@ -233,7 +235,7 @@ function startShift(s: GameState, seed?: number, endless = false): GameState {
   const plan = buildShift(diff, { torn, names: s.prevNames }, rand);
   let n: GameState = {
     ...baseState(),
-    campaign: s.campaign, chapter: s.chapter, chapterEvidence: s.chapterEvidence,
+    campaign: s.campaign, chapter: s.chapter, chapterEvidence: s.chapterEvidence, chapterEvent: null,
     chapterBeat: 0,
     phase: 'shift', endlessMode: endless,
     difficulty: diff.id, shiftSeconds: diff.seconds, karmaFloor: endless ? -150 : diff.karmaFloor, warningSeconds: diff.warning,
@@ -270,6 +272,8 @@ export function reducer(s: GameState, a: Action): GameState {
     case 'NEXT_CHAPTER':
       if (!s.campaign || s.chapter >= 3 || (s.ending !== 'chapter1' && s.ending !== 'chapter2')) return s;
       return startShift({ ...s, chapter: (s.chapter + 1) as 2 | 3, chapterEvidence: s.chapterEvidence }, a.seed, false);
+    case 'DISMISS_CHAPTER_EVENT':
+      return { ...s, chapterEvent: null };
     case 'START_SHIFT':
     case 'RESTART':
       return startShift(s, a.seed, a.type === 'RESTART' && s.endlessMode);
@@ -507,7 +511,7 @@ export function reducer(s: GameState, a: Action): GameState {
 
     case 'TICK': {
       // игра стоит на паузе и пока показан разбор ошибки
-      if (s.phase !== 'shift' || s.ending || s.paused || s.mistakeReveal) return s;
+      if (s.phase !== 'shift' || s.ending || s.paused || s.mistakeReveal || s.chapterEvent) return s;
       const dt = a.dt;
       const D = s.shiftSeconds;
       let n: GameState = { ...s, now: s.now + dt };
@@ -529,7 +533,7 @@ export function reducer(s: GameState, a: Action): GameState {
             ];
         const beat = beats[n.chapterBeat];
         if (beat && n.elapsed >= D * beat.at) {
-          n = { ...n, chapterBeat: n.chapterBeat + 1, chapterEvidence: n.chapterEvidence.includes(beat.id) ? n.chapterEvidence : [...n.chapterEvidence, beat.id], journalNew: true };
+          n = { ...n, chapterBeat: n.chapterBeat + 1, chapterEvidence: n.chapterEvidence.includes(beat.id) ? n.chapterEvidence : [...n.chapterEvidence, beat.id], journalNew: true, chapterEvent: beat.id };
           n = log(n, beat.text, beat.tone);
           n = toast(n, 'НОВАЯ УЛИКА В ДЕЛЕ', 'info', n.chapter === 2 ? 'Больница №13' : 'Последняя дверь');
         }
