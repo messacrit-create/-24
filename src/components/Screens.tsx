@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type Dispatch, type ReactNode } from 'react';
+import { useMemo, useState, type Dispatch, type ReactNode } from 'react';
 import { DIFFICULTIES, DIFFICULTY_ORDER, INTRO_PAGES, LARISA_RULES, clockAt, fmtReal, mulberry32, rankFor } from '../game/data';
 import { DOCTOR_LIST } from '../game/prescriptions';
 import { genVisitorBase } from '../game/visitors';
