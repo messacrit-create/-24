@@ -81,7 +81,7 @@ export function Menu({ dispatch, onStory }: { dispatch: Dispatch<Action>; onStor
         <div className="grid gap-3 sm:grid-cols-2">
           <button onClick={() => { audio.click(); onStory?.(); }} className="pxbtn border-[#b8df91] bg-[#1b3020] p-3 text-left text-bone hover:border-amber sm:col-span-2">
             <div className="font-display text-[10px] leading-relaxed text-[#c7e59c]">НОВЫЙ РЕЖИМ · ЮБИЛЕЙНЫЙ</div>
-            <div className="mt-1 text-sm leading-relaxed text-fog">Первые районы Юбилейного: прогулки, жители с распорядком, диалоги, улики и журнал расследования.</div>
+            <div className="mt-1 text-sm leading-relaxed text-fog">Пять районов Юбилейного, здания и интерьеры, жители с распорядком, 12 заданий расследования Ларисы и три варианта финала.</div>
           </button>
           <button onClick={() => { audio.ensure(); audio.startMusic(); audio.click(); dispatch({ type: 'START_CAMPAIGN' }); }} className="pxbtn border-mint bg-[#12240f] p-3 text-left text-bone hover:border-amber">
             <div className="font-display text-[10px] leading-relaxed text-mint">НОВАЯ ИСТОРИЯ · 3 ГЛАВЫ</div>
