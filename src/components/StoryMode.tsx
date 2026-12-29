@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-type DistrictId = 'center' | 'residential' | 'industrial' | 'hospital' | 'outskirts';
+type DistrictId = 'center' | 'residential' | 'industrial' | 'hospital' | 'outskirts' | 'otherworld';
 type Place = { id: string; name: string; district: DistrictId; x: number; y: number; kind: string; desc: string; color: string; lockedAt?: number; room: string[] };
 type Resident = { id: string; name: string; district: DistrictId; x: number; y: number; job: string; secret: string; from: number; to: number; color: string };
 type Clue = { id: string; title: string; text: string };
@@ -18,6 +18,7 @@ const districts: { id: DistrictId; name: string; subtitle: string; spawn: [numbe
   { id: 'industrial', name: 'ПРОМЗОНА', subtitle: 'Котельная · депо · гаражи', spawn: [470, 430], tint: '#514d43', description: 'За железной дорогой гудит котельная. Кабели уходят под землю, а рабочие смены давно не совпадают с табелями.' },
   { id: 'hospital', name: 'БОЛЬНИЧНЫЙ ГОРОДОК', subtitle: 'Больница №13 · морг · архив', spawn: [470, 430], tint: '#465451', description: 'Корпуса больницы соединены переходами. На официальной схеме их меньше, чем видно из окна.' },
   { id: 'outskirts', name: 'ОКРАИНА', subtitle: 'Автостанция · лес · насосная', spawn: [470, 430], tint: '#3e5146', description: 'Дорога к старой насосной обрывается у лесополосы. Здесь заканчиваются автобусные маршруты и начинаются чужие голоса.' },
+  { id: 'otherworld', name: 'ВТОРОЙ ЮБИЛЕЙНЫЙ', subtitle: 'Зеркальная площадь · аптека · корпус №13', spawn: [470, 430], tint: '#302f49', description: 'Город повторяет настоящий, но вывески смотрят внутрь, окна отражают небо без звёзд, а улицы ведут к местам, которых никогда не строили.' },
 ];
 const places: Place[] = [
   { id:'pharmacy', name:'АПТЕКА №24', district:'center', x:470,y:365,kind:'Аптека',desc:'Место, где Денис работает и где Ларису видели в последний раз.',color:'#a9a078',room:['Торговый зал','Подсобка','Комната хранения'] },
@@ -36,6 +37,10 @@ const places: Place[] = [
   { id:'archive', name:'ЗАКРЫТЫЙ АРХИВ', district:'hospital', x:770,y:340,kind:'Архив',desc:'За стеной больничного архива скрыт служебный этаж, отсутствующий на плане.',color:'#777c72',lockedAt:6,room:['Читальный зал','Хранилище','Нижний уровень'] },
   { id:'station', name:'СТАРАЯ АВТОСТАНЦИЯ', district:'outskirts', x:250,y:180,kind:'Автостанция',desc:'Водитель оставил здесь копию ведомости ночного рейса.',color:'#8b8d72',lockedAt:2,room:['Зал ожидания','Диспетчерская'] },
   { id:'pump', name:'НАСОСНАЯ СТАНЦИЯ', district:'outskirts', x:690,y:300,kind:'Насосная',desc:'Заброшенное сооружение у лесополосы. Лариса оставила здесь последний след.',color:'#777f70',lockedAt:8,room:['Машинный зал','Подземная камера'] },
+  { id:'mirror-square',name:'ЗЕРКАЛЬНАЯ ПЛОЩАДЬ',district:'otherworld',x:470,y:180,kind:'Площадь',desc:'На площади стоят те же фонари, но свет падает вверх. В центре лежит мокрая фотография города.',color:'#77718f',room:['Площадь','Подземный переход']},
+  { id:'duplicate-pharmacy',name:'АПТЕКА №24 · ОТРАЖЕНИЕ',district:'otherworld',x:220,y:340,kind:'Аптека',desc:'Витрина цела, но внутри нет лекарств. На полках стоят пустые банки с именами жителей.',color:'#8b7690',room:['Торговый зал','Подсобка','Холодная комната']},
+  { id:'echo-hospital',name:'КОРПУС №13 · ОТРАЖЕНИЕ',district:'otherworld',x:740,y:340,kind:'Больница',desc:'Здесь больница построена без окон. На стенах висят таблички с датами, которые ещё не наступили.',color:'#6c788b',room:['Регистратура','Палата без номера','Зал якоря']},
+  { id:'boundary-chamber',name:'ЗАЛ ГРАНИЦЫ',district:'otherworld',x:470,y:470,kind:'Архив',desc:'В центре зала стоит механизм, соединяющий две версии Юбилейного. Его можно отключить только после изучения трёх отражений.',color:'#756b88',room:['Кольцо отражений','Пульт управления']},
 ];
 const residents: Resident[] = [
   {id:'nina',name:'Нина',district:'center',x:690,y:325,job:'Продавщица продуктового',secret:'Лариса купила батарейки и фотопроявитель. В чеке время на час позже, чем в кассовой ленте.',from:7,to:20,color:'#9c4c48'},
@@ -45,6 +50,7 @@ const residents: Resident[] = [
   {id:'semyon',name:'Семён',district:'center',x:130,y:190,job:'Смотритель клуба',secret:'Знак на фотографии клуба — метка старого общества, которое строило больничный корпус до войны.',from:9,to:18,color:'#75608b'},
   {id:'kravtsov',name:'Кравцов',district:'residential',x:760,y:225,job:'Участковый',secret:'Дело Ларисы закрыли по распоряжению сверху. В папке осталась копия протокола с чужой подписью.',from:8,to:18,color:'#6e7c91'},
   {id:'doctor',name:'Доктор Белова',district:'hospital',x:550,y:250,job:'Дежурный врач больницы №13',secret:'Лариса пришла сюда добровольно, чтобы остановить повторение эксперимента. Её держали не в палате.',from:8,to:20,color:'#a6b8ad'},
+  {id:'reflection',name:'Отражение Ларисы',district:'otherworld',x:520,y:270,job:'Двойник, застрявший между мирами',secret:'«Я не украла её жизнь. Я родилась из каждого раза, когда она смотрела в зеркало и боялась вернуться домой».',from:0,to:24,color:'#8877a9'},
 ];
 const clues: Clue[] = [
   {id:'letter',title:'Записка Ларисы',text:'«Если меня не будет, ищи не в морге. Смотри, кто получает ночные поставки. И не верь голосу за дверью».'},
@@ -59,10 +65,13 @@ const clues: Clue[] = [
   {id:'archive',title:'Чёрный архив',text:'Эксперимент больницы создавал проход в место, которое персонал называл «вторым городом». Лариса пыталась закрыть его изнутри.'},
   {id:'photo',title:'Фотоплёнка Ларисы',text:'На проявленной плёнке видно, что в кадре рядом с Ларисой стоит её отражение, не повторяющее движение.'},
   {id:'truth',title:'Последнее письмо',text:'Лариса жива. Она удерживает проход в насосной, пока отражение не научилось выходить в настоящий Юбилейный.'},
+  {id:'echo',title:'Площадь без теней',text:'Во втором Юбилейном тени движутся отдельно от людей. На мокрой фотографии видно: отражения появились раньше оригиналов — эксперимент не копировал людей, а учился у их страхов.'},
+  {id:'origin',title:'Аптечная книга второго города',text:'В зеркальной аптеке записи ведутся задом наперёд. Первая запись датирована за три дня до открытия настоящей аптеки №24. Второй город существовал до эксперимента.'},
+  {id:'anchor',title:'Якорь больницы №13',text:'В отражённом корпусе обнаружена схема якоря. Три печати не уничтожают проход: они позволяют выбрать, какая сторона сохранит память о людях, прошедших через дверь.'},
 ];
 const questNames = [
   'Записка на полях','Чужое время','Голоса за стеной','Последний рейс','Знак на старой фотографии','Провод под землёй',
-  'Дело №13','Палата без пациента','Пустая строка','Чёрный архив','Фотография второго города','Найти Ларису'
+  'Дело №13','Палата без пациента','Пустая строка','Чёрный архив','Фотография второго города','Найти Ларису','Город наоборот','Аптека без людей','Якорь больницы №13','Последняя дверь'
 ];
 const questDescriptions = [
   'Осмотри аптечную книгу и найди записку, которую Лариса спрятала перед исчезновением.',
@@ -76,7 +85,11 @@ const questDescriptions = [
   'Проверь морг: выясни, почему тело Ларисы не зарегистрировано.',
   'Открой нижний уровень архива и прочитай документы об эксперименте.',
   'Прояви плёнку в гараже Ларисы и найди на ней место последнего перехода.',
-  'Доберись до насосной станции, найди Ларису и реши, что делать с проходом.'
+  'Доберись до насосной станции и найди Ларису.',
+  'Перейди во второй Юбилейный и изучи зеркальную площадь.',
+  'Осмотри отражённую аптеку и узнай, откуда появился второй город.',
+  'Найди схему якоря в отражённой больнице №13.',
+  'Вернись к механизму и выбери, какую сторону спасти.'
 ];
 function readSave(): Save {
   try {
@@ -117,7 +130,7 @@ export function StoryMode({ onBack }: { onBack: () => void }) {
   const stage=s.questStage??0;
   const currentPlaces=useMemo(()=>places.filter(p=>p.district===district),[district]);
   const discovered=clues.filter(c=>s.clues.includes(c.id));
-  const progress=Math.round(Math.min(12,stage)/12*100);
+  const progress=Math.round(Math.min(16,stage)/16*100);
   const phase=s.minute>=360&&s.minute<540?'УТРО':s.minute>=540&&s.minute<1020?'ДЕНЬ':s.minute>=1020&&s.minute<1260?'ВЕЧЕР':'НОЧЬ';
   const weatherIcon=weather==='Мелкий дождь'?'☂':weather==='Туман'?'≋':weather==='Мокрый снег'?'❄':'☁';
 
@@ -133,7 +146,7 @@ export function StoryMode({ onBack }: { onBack: () => void }) {
     basement:{title:'Доказать существование нижнего этажа',requires:['cable','hospital-log'],item:'Доказательство скрытого этажа',text:'Кабель котельной питал корпус в тот же час, когда в больничном журнале зарегистрировали Ларису. Нижний этаж был действующим, а не заброшенным.'},
     transfer:{title:'Восстановить маршрут перевода',requires:['morgue','archive'],item:'Маршрут перевода Ларисы',text:'Пустая строка морга и документы Чёрного архива указывают на один перевод — в служебный уровень, который вычеркнули из официальных планов.'}
   };const card=cards[id];if(!card||(s.deductions??[]).includes(id))return;const missing=card.requires.filter(clue=>!s.clues.includes(clue));if(missing.length){setDialog({title:'Недостаточно улик',text:'Для вывода нужны: '+missing.map(k=>clues.find(cl=>cl.id===k)?.title??k).join(' и ')+'.'});return;}setS(old=>({...old,deductions:[...(old.deductions??[]),id],items:[...new Set([...(old.items??[]),card.item])]}));setDialog({title:card.title,text:card.text});};
-  const travel=(to:DistrictId)=>{if(to==='hospital'&&stage<3){setNotice('Больничный городок закрыт. Сначала собери свидетельства в центре и жилмассиве.');return;}if(to==='outskirts'&&stage<8){setNotice('На окраину пока нет причин ехать. Найди след ночного рейса и документы больницы.');return;}setS(old=>({...old,district:to,x:districtOf(to).spawn[0],y:districtOf(to).spawn[1],energy:Math.max(0,old.energy-3)}));setPanel('none');setRoom(null);setNotice(`Ты приехал: ${districtOf(to).name}. ${districtOf(to).description}`);};
+  const travel=(to:DistrictId)=>{if(to==='otherworld'&&(stage<11||!['Медицинская печать','Техническая печать','Печать старого общества'].every(item=>(s.items??[]).includes(item)))){setNotice('Путь во второй город откроется после письма Ларисы и сбора трёх печатей.');return;}if(to==='hospital'&&stage<3){setNotice('Больничный городок закрыт. Сначала собери свидетельства в центре и жилмассиве.');return;}if(to==='outskirts'&&stage<8){setNotice('На окраину пока нет причин ехать. Найди след ночного рейса и документы больницы.');return;}setS(old=>({...old,district:to,x:districtOf(to).spawn[0],y:districtOf(to).spawn[1],energy:Math.max(0,old.energy-3)}));setPanel('none');setRoom(null);setNotice(`Ты приехал: ${districtOf(to).name}. ${districtOf(to).description}`);};
   const move=useCallback((dx:number,dy:number)=>{setS(old=>{const nx=clamp(old.x+dx,35,925),ny=clamp(old.y+dy,65,500);const blocked=places.some(p=>p.district===(old.district??'center')&&nx>p.x-66&&nx<p.x+66&&ny>p.y-76&&ny<p.y+38);if(blocked)return old;return {...old,x:nx,y:ny,energy:Math.max(0,old.energy-(Math.abs(dx)+Math.abs(dy)>.1?0.015:0))};});setMoving(true);},[]);
   useEffect(()=>{const keys=new Set<string>();const down=(e:KeyboardEvent)=>{const k=e.key.toLowerCase();if(k==='escape'){setDialog(null);setPanel('none');setRoom(null);return;}if(dialog||panel!=='none'||room)return;if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){e.preventDefault();keys.add(k);}};const up=(e:KeyboardEvent)=>keys.delete(e.key.toLowerCase());const timer=window.setInterval(()=>{if(dialog||panel!=='none'||room){keys.clear();setMoving(false);return;}let dx=0,dy=0;if(keys.has('a')||keys.has('arrowleft'))dx-=3.5;if(keys.has('d')||keys.has('arrowright'))dx+=3.5;if(keys.has('w')||keys.has('arrowup'))dy-=3.5;if(keys.has('s')||keys.has('arrowdown'))dy+=3.5;if(dx||dy)move(dx,dy);else setMoving(false);},40);window.addEventListener('keydown',down);window.addEventListener('keyup',up);return()=>{window.clearInterval(timer);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);};},[move,dialog,panel,room]);
 
@@ -165,7 +178,7 @@ export function StoryMode({ onBack }: { onBack: () => void }) {
     ...residents.filter(r=>r.district===district).map(r=>({id:r.id,name:r.name,...residentSpot(r,s.minute),type:'resident' as const})),
   ],[currentPlaces,district,s.minute]);
   const nearest=things.map(t=>({...t,distance:Math.hypot(t.x-s.x,t.y-s.y)})).filter(t=>t.distance<78).sort((a,b)=>a.distance-b.distance)[0];
-  const interact=()=>{if(!nearest){setNotice('Подойди ближе к человеку или зданию.');return;}if(nearest.type==='place'){const p=places.find(v=>v.id===nearest.id);if(p)openPlace(p);return;}const r=residents.find(v=>v.id===nearest.id);if(!r)return;const trust=s.trust[r.id]??0;setDialog({title:r.name,text:`${r.job}. ${trust>0?r.secret:'«Здесь все друг друга знают. Что именно ты хочешь узнать?»'}`,choices:[{label:'Спросить о Ларисе',action:()=>{setS(old=>({...old,trust:{...old.trust,[r.id]:Math.min(3,(old.trust[r.id]??0)+1)}}));if(r.id==='nina'){addClue('receipt');advance(2,'Нина рассказала о покупке Ларисы.');}if(r.id==='valya'){addClue('voice');advance(3,'Тётя Валя подтвердила ночной разговор.');}if(r.id==='pavel'){addClue('cable');advance(6,'Павел показал схему кабеля.');}if(r.id==='misha'){addClue('route');advance(4,'Миша подтвердил ночной рейс.');}if(r.id==='semyon'){addClue('symbol');advance(5,'Семён объяснил знак старого общества.');}if(r.id==='kravtsov'){addClue('police');advance(7,'Кравцов передал копию дела.');}if(r.id==='doctor'){addClue('hospital-log');advance(8,'Белова подтвердила перевод Ларисы.');}setDialog({title:r.name,text:r.secret});}},{label:'Предложить помощь · ₽5',action:()=>{if(s.money<5){setDialog({title:'Не хватает денег',text:'Для небольшой помощи нужно ₽5. Подработай или поговори с Ниной.'});return;}setS(old=>({...old,money:old.money-5,trust:{...old.trust,[r.id]:Math.min(3,(old.trust[r.id]??0)+1)}}));setDialog({title:r.name,text:'«Спасибо. В этом городе давно никто никому не помогает просто так».'});}},{label:'Закончить разговор',action:()=>setDialog(null)}]});};
+  const interact=()=>{if(!nearest){setNotice('Подойди ближе к человеку или зданию.');return;}if(nearest.type==='place'){const p=places.find(v=>v.id===nearest.id);if(p)openPlace(p);return;}const r=residents.find(v=>v.id===nearest.id);if(!r)return;const trust=s.trust[r.id]??0;if(r.id==='reflection'){setDialog({title:'Отражение Ларисы',text:'«Я помню каждую ночь, когда она боялась посмотреть в зеркало. Я не была создана больницей. Я выросла из её страха — и теперь не знаю, где заканчиваюсь я».',choices:[{label:'Спросить, как остановить повторение',action:()=>{addItem('Признание отражения');setDialog({title:'Отражение Ларисы',text:'«Не уничтожай меня как ошибку. Узнай, кто первым увидел этот город. Тогда сможешь решить, что оставить».'});}},{label:'Отойти',action:()=>setDialog(null)}]});return;}setDialog({title:r.name,text:`${r.job}. ${trust>0?r.secret:'«Здесь все друг друга знают. Что именно ты хочешь узнать?»'}`,choices:[{label:'Спросить о Ларисе',action:()=>{setS(old=>({...old,trust:{...old.trust,[r.id]:Math.min(3,(old.trust[r.id]??0)+1)}}));if(r.id==='nina'){addClue('receipt');advance(2,'Нина рассказала о покупке Ларисы.');}if(r.id==='valya'){addClue('voice');advance(3,'Тётя Валя подтвердила ночной разговор.');}if(r.id==='pavel'){addClue('cable');advance(6,'Павел показал схему кабеля.');}if(r.id==='misha'){addClue('route');advance(4,'Миша подтвердил ночной рейс.');}if(r.id==='semyon'){addClue('symbol');advance(5,'Семён объяснил знак старого общества.');}if(r.id==='kravtsov'){addClue('police');advance(7,'Кравцов передал копию дела.');}if(r.id==='doctor'){addClue('hospital-log');advance(8,'Белова подтвердила перевод Ларисы.');}setDialog({title:r.name,text:r.secret});}},{label:'Предложить помощь · ₽5',action:()=>{if(s.money<5){setDialog({title:'Не хватает денег',text:'Для небольшой помощи нужно ₽5. Подработай или поговори с Ниной.'});return;}setS(old=>({...old,money:old.money-5,trust:{...old.trust,[r.id]:Math.min(3,(old.trust[r.id]??0)+1)}}));setDialog({title:r.name,text:'«Спасибо. В этом городе давно никто никому не помогает просто так».'});}},{label:'Закончить разговор',action:()=>setDialog(null)}]});};
   useEffect(()=>{const onKey=(e:KeyboardEvent)=>{if(e.key.toLowerCase()==='e'&&!dialog&&panel==='none'&&!room)interact();};window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey);},[dialog,panel,room,nearest]);
   useEffect(()=>{const timer=window.setInterval(()=>setS(old=>{if(old.ending)return old;const minute=(old.minute+1)%1440;return{...old,minute,day:old.day+(minute===0?1:0),energy:Math.max(0,old.energy-(old.minute%16===0?1:0))};}),1400);return()=>window.clearInterval(timer);},[]);
   const rest=()=>{setS(old=>({...old,minute:(old.minute+360)%1440,day:old.day+(old.minute+360>=1440?1:0),energy:Math.min(100,old.energy+45)}));setNotice('Ты отдохнул. Прошло шесть часов.');};
