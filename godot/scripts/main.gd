@@ -7,6 +7,7 @@ var prompt_label: Label
 var message_label: Label
 var title_clock: Label
 var customer_label: Label
+var portrait
 var stats_label: Label
 var siren_label: Label
 var reference_panel: ColorRect
@@ -101,9 +102,16 @@ func _build_hud() -> void:
 	customer_title.add_theme_font_size_override("font_size", 16)
 	hud.add_child(customer_title)
 
+	portrait = Control.new()
+	portrait.set_script(preload("res://scripts/visitor_portrait.gd"))
+	portrait.position = Vector2(798, 62)
+	portrait.size = Vector2(78, 100)
+	portrait.visible = false
+	hud.add_child(portrait)
+
 	customer_label = Label.new()
-	customer_label.position = Vector2(798, 58)
-	customer_label.size = Vector2(448, 210)
+	customer_label.position = Vector2(888, 58)
+	customer_label.size = Vector2(358, 210)
 	customer_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	customer_label.add_theme_color_override("font_color", Color("#e1dccb"))
 	customer_label.add_theme_font_size_override("font_size", 13)
@@ -203,6 +211,10 @@ func _refresh_shift_hud() -> void:
 		return
 	title_clock.text = "Даниил  •  Юбилейный  •  %s" % shift_manager.get_clock()
 	customer_label.text = shift_manager.get_current_text()
+	var appearance: Dictionary = shift_manager.get_current_appearance()
+	portrait.visible = not appearance.is_empty()
+	if portrait.visible:
+		portrait.set_appearance(appearance)
 	stats_label.text = shift_manager.get_stats_text()
 	siren_label.text = shift_manager.get_siren_text()
 	reference_panel.visible = shift_manager.reference_open
