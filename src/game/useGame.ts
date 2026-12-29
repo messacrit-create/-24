@@ -268,8 +268,20 @@ export function reducer(s: GameState, a: Action): GameState {
         lastTorn: s.queue.length ? s.tornMedId : s.lastTorn,
         prevNames: s.prevNames,
       };
-    case 'LOAD':
-      return { ...baseState(), ...a.state, paused: true, readingPauseReturn: null, bookOpen: false, newspaperOpen: false, pathologyBookOpen: false };
+    case 'LOAD': {
+      const loaded = { ...baseState(), ...a.state };
+      const loadedCurrentId = loaded.current?.id;
+      const loadedCurrentVisitor = loadedCurrentId ? loaded.visitors[loadedCurrentId] : undefined;
+      // Save from 1.3.3 could contain a bandit who spawned before the letter.
+      // Hide him again and put him back into the pending queue until the letter is received.
+      if (!loaded.ritualLetter && loadedCurrentId && loadedCurrentVisitor?.banditItem) {
+        const queue = [...loaded.queue];
+        queue.splice(loaded.queueIdx, 0, loadedCurrentId);
+        loaded.current = null;
+        loaded.queue = queue;
+      }
+      return { ...loaded, paused: true, readingPauseReturn: null, bookOpen: false, newspaperOpen: false, pathologyBookOpen: false };
+    }
     case 'SET_PAUSE':
       if (s.phase !== 'shift') return s;
       // Чтение газеты/чёрной книги удерживает паузу: клавиша P не должна случайно возобновить смену.
@@ -376,6 +388,8 @@ export function reducer(s: GameState, a: Action): GameState {
       const v = s.visitors[s.current.id];
       const rx = s.shiftRxs[s.current.id];
       if (!v || v.kind !== 'customer' || !rx) return s;
+      // Заказные посетители с предметами не взаимодействуют до письма Ларисы.
+      if (v.banditItem && !s.ritualLetter) return s;
       const give = a.type === 'SERVE';
       let n: GameState = { ...s, bookOpen: false };
 
@@ -681,8 +695,26 @@ export function reducer(s: GameState, a: Action): GameState {
         } else if (!n.recipientDone && t >= n.recipientAt) {
           n = spawn({ ...n, recipientDone: true }, 'recipient');
         } else {
-          const nextId = n.queue[n.queueIdx];
-          if (nextId && t >= n.visitors[nextId].at) n = spawn({ ...n, queueIdx: n.queueIdx + 1 }, nextId);
+          // Пока письмо не получено, пропускаем ожидающих бандитов, но не удаляем их
+          // из очереди: обычные покупатели и доставка Х-01 должны идти своим чередом.
+          const pendingStart = n.queueIdx;
+          let dueIndex = -1;
+          for (let i = pendingStart; i < n.queue.length; i++) {
+            const id = n.queue[i];
+            const visitor = n.visitors[id];
+            if (visitor && t >= visitor.at && (!visitor.banditItem || n.ritualLetter)) {
+              dueIndex = i;
+              break;
+            }
+          }
+          if (dueIndex >= 0) {
+            const nextId = n.queue[dueIndex];
+            const queue = [...n.queue];
+            queue.splice(dueIndex, 1);
+            // Удаляем только реально появившегося посетителя. Заблокированные
+            // бандиты остаются в очереди и станут доступны после получения письма.
+            n = spawn({ ...n, queue }, nextId);
+          }
         }
       } else if (!n.recipientDone && t >= n.recipientAt && !n.waitingHint && n.siren === 'off' && !n.shuttersOpen && !n.current) {
         n = { ...n, waitingHint: true };
