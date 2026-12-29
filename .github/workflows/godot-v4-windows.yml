@@ -50,8 +50,8 @@ jobs:
         run: |
           set -euxo pipefail
           mkdir -p build/windows
-          godot --headless --path godot --export-release "Windows Desktop" build/windows/Apteka24.exe
-          test -s build/windows/Apteka24.exe
+          godot --headless --path godot --export-release "Windows Desktop" "$GITHUB_WORKSPACE/build/windows/Apteka24.exe"
+          test -s "$GITHUB_WORKSPACE/build/windows/Apteka24.exe"
 
       - name: Package portable build
         shell: bash
