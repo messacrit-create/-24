@@ -203,7 +203,6 @@ export function Ending({ state: s, dispatch }: { state: GameState; dispatch: Dis
   const possible = 5 * s.arrived + 30;
   const rank = rankFor(s.karma, possible);
   const d = DIFFICULTIES[s.difficulty];
-  const heartStoredInFridge = s.heart === 'fridge';
   const potatoHeartOutcome =
     s.heart === 'fridge'
       ? 'Сущность не вернётся никогда. Настоящее сердце Х-01 осталось в холодильнике при −4°C и дождётся утренней бригады. За ночь с туманом и картошкой — +100 к карме.'
