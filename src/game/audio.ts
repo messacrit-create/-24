@@ -47,10 +47,16 @@ class AudioEngine {
   }
 
   private paused = false;
-  /* Пауза смены приглушает игровые эффекты, но музыка радио продолжает звучать. */
-  setPaused(p: boolean) {
+  private keepMusicDuringPause = false;
+  /* В режиме чтения глушим эффекты, сохраняя радиомузыку. Обычная пауза глушит весь контекст. */
+  setPaused(p: boolean, keepMusic = false) {
     this.paused = p;
+    this.keepMusicDuringPause = keepMusic;
     if (!this.ctx || !this.effects) return;
+    if (p && !keepMusic) {
+      void this.ctx.suspend();
+      return;
+    }
     const now = this.ctx.currentTime;
     this.effects.gain.cancelScheduledValues(now);
     this.effects.gain.setTargetAtTime(p ? 0 : 1, now, 0.035);
