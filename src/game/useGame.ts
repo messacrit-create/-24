@@ -103,6 +103,10 @@ export interface GameState {
   ritualLetter: boolean;
   ritualItems: RitualItem[];
   ritualStartedAt: number | null;
+  campaign: boolean;
+  chapter: 1 | 2 | 3;
+  chapterBeat: number;
+  chapterEvidence: string[];
 }
 
 export type Action =
@@ -111,6 +115,8 @@ export type Action =
   | { type: 'INTRO_NEXT' }
   | { type: 'START_SHIFT'; seed?: number }
   | { type: 'START_ENDLESS'; seed?: number }
+  | { type: 'START_CAMPAIGN' }
+  | { type: 'NEXT_CHAPTER'; seed?: number }
   | { type: 'RESTART'; seed?: number }
   | { type: 'MENU' }
   | { type: 'LOAD'; state: GameState }
@@ -164,6 +170,7 @@ export function baseState(): GameState {
     mistakeReveal: null, prevNames: [],
     dinnerGiven: false, entityTricked: false, revengeLeft: 0, revengeMode: false, potatoSurvived: false,
     elderPending: false, ritualLetter: false, ritualItems: [], ritualStartedAt: null,
+    campaign: false, chapter: 1, chapterBeat: 0, chapterEvidence: [],
   };
 }
 
@@ -226,6 +233,8 @@ function startShift(s: GameState, seed?: number, endless = false): GameState {
   const plan = buildShift(diff, { torn, names: s.prevNames }, rand);
   let n: GameState = {
     ...baseState(),
+    campaign: s.campaign, chapter: s.chapter, chapterEvidence: s.chapterEvidence,
+    chapterBeat: 0,
     phase: 'shift', endlessMode: endless,
     difficulty: diff.id, shiftSeconds: diff.seconds, karmaFloor: endless ? -150 : diff.karmaFloor, warningSeconds: diff.warning,
     visitors: { ...plan.visitors, elder: makeElder(0) }, queue: plan.queue, shiftRxs: plan.shiftRxs,
@@ -255,7 +264,12 @@ export function reducer(s: GameState, a: Action): GameState {
     case 'INTRO_NEXT':
       return { ...s, introPage: Math.min(INTRO_PAGES.length - 1, s.introPage + 1) };
     case 'START_ENDLESS':
-      return startShift(s, a.seed, true);
+      return startShift({ ...s, campaign: false, chapter: 1, chapterEvidence: [] }, a.seed, true);
+    case 'START_CAMPAIGN':
+      return { ...baseState(), phase: 'intro', campaign: true, chapter: 1, difficulty: s.difficulty };
+    case 'NEXT_CHAPTER':
+      if (!s.campaign || s.chapter >= 3 || (s.ending !== 'chapter1' && s.ending !== 'chapter2')) return s;
+      return startShift({ ...s, chapter: (s.chapter + 1) as 2 | 3, chapterEvidence: s.chapterEvidence }, a.seed, false);
     case 'START_SHIFT':
     case 'RESTART':
       return startShift(s, a.seed, a.type === 'RESTART' && s.endlessMode);
@@ -356,6 +370,7 @@ export function reducer(s: GameState, a: Action): GameState {
     }
 
     case 'START_RITUAL': {
+      if (s.campaign && s.chapter < 3) return toast(s, 'РИТУАЛ ЕЩЁ НЕ ОТКРЫТ', 'danger', 'Сначала узнайте, что произошло в больнице №13.');
       if (s.phase !== 'shift' || !s.ritualLetter || s.ritualItems.length !== 3) return toast(s, 'РИТУАЛ НЕ ГОТОВ', 'danger', 'Нужны письмо Ларисы, мел, металлическая пыль и особый нож.');
       if (s.siren !== 'off' || s.current) return toast(s, 'НЕ СЕЙЧАС', 'danger', 'Дождитесь тишины у окна и освободите прилавок.');
       return {
@@ -499,6 +514,27 @@ export function reducer(s: GameState, a: Action): GameState {
       if (!n.timeFrozen) n.elapsed = Math.min(D, n.elapsed + dt);
       const now = n.now;
 
+      // Сюжетные эпизоды кампании: документы и свидетели открываются по ходу ночи.
+      if (n.campaign && n.chapter > 1) {
+        const beats = n.chapter === 2
+          ? [
+              { at: .15, id: 'gromov', text: 'В старой папке больницы №13 обнаруживается подпись доктора Громова. Он руководил ночными операциями и лично принимал контейнеры Х-01. На полях: «не вскрывать до сигнала сирены».', tone: 'danger' as Tone },
+              { at: .42, id: 'zoe', text: 'Медсестра Зоя оставляет на автоответчике короткое сообщение: «Вера не первая. Все пациенты слышат сирену до операции. Найдите журнал доноров, пока его не сожгли».', tone: 'info' as Tone },
+              { at: .68, id: 'krylov', text: 'Участковый Крылов приносит копию протокола: пропавших видели возле аптеки №24 и больницы №13. Внизу стоит штамп о закрытии дела — за сутки до исчезновения Ларисы.', tone: 'danger' as Tone },
+            ]
+          : [
+              { at: .15, id: 'larisa_voice', text: 'Радиоприёмник сам переключается на пустую волну. Среди помех звучит голос Ларисы: «Даниил, если ты слышишь это, значит, дверь уже нашла тебя. Не отдавай ей своё имя».', tone: 'danger' as Tone },
+              { at: .42, id: 'korolev', text: 'На последней странице книги Степана Королёва проступает запись: сущность не живёт за дверью — дверь и есть её тело. Сердце Х-01 удерживает проход открытым.', tone: 'info' as Tone },
+              { at: .68, id: 'last_door', text: 'Стекло витрины темнеет изнутри. За ним видны силуэты людей, пропавших в предыдущие ночи. Среди них — Лариса. До рассвета нужно решить, закрыть проход или войти в него.', tone: 'danger' as Tone },
+            ];
+        const beat = beats[n.chapterBeat];
+        if (beat && n.elapsed >= D * beat.at) {
+          n = { ...n, chapterBeat: n.chapterBeat + 1, chapterEvidence: n.chapterEvidence.includes(beat.id) ? n.chapterEvidence : [...n.chapterEvidence, beat.id], journalNew: true };
+          n = log(n, beat.text, beat.tone);
+          n = toast(n, 'НОВАЯ УЛИКА В ДЕЛЕ', 'info', n.chapter === 2 ? 'Больница №13' : 'Последняя дверь');
+        }
+      }
+
       if (n.ritualStartedAt !== null && now - n.ritualStartedAt >= 8.5) {
         return { ...n, phase: 'ending', ending: 'ritual', ritualStartedAt: null, shuttersOpen: true, bookOpen: false, newspaperOpen: false, pathologyBookOpen: false, repairPhoneOpen: false, mistakeReveal: null };
       }
@@ -637,7 +673,7 @@ export function reducer(s: GameState, a: Action): GameState {
         if (!pending) {
           if (n.karma <= n.karmaFloor) return checkKarma(n);
           return {
-            ...n, phase: 'ending', ending: n.potatoSurvived ? 'potato' : n.deception ? 'deception' : 'dawn',
+            ...n, phase: 'ending', ending: n.potatoSurvived ? 'potato' : n.deception ? 'deception' : n.campaign && n.chapter === 1 ? 'chapter1' : n.campaign && n.chapter === 2 ? 'chapter2' : n.campaign && n.chapter === 3 ? 'campaign' : 'dawn',
             elapsed: D, bookOpen: false, newspaperOpen: false,
           };
         }
@@ -691,7 +727,7 @@ export function reducer(s: GameState, a: Action): GameState {
 }
 
 /* ---------- сохранение (важно для смен на 2 и 8 часов) ---------- */
-const SAVE_KEY = 'apteka24-save-v6';
+const SAVE_KEY = 'apteka24-save-v7';
 const META_KEY = 'apteka24-meta-v4';
 
 export function readSave(): GameState | null {
