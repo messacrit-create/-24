@@ -73,11 +73,12 @@ export function PathologyBookModal({ open, onClose }: { open: boolean; onClose: 
   if (!open) return null;
   const current = pages[page];
   return (
-    <div className="fixed inset-0 z-[125] flex items-center justify-center bg-black/95 p-3" onClick={onClose}>
-      <section className="relative flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden border-4 border-[#5c111d] bg-[#080709] shadow-[0_0_45px_rgba(150,0,20,.25)]" onClick={e => e.stopPropagation()}>
+    <div className="reading-modal-backdrop fixed inset-0 z-[125] flex items-center justify-center p-3" onClick={onClose}>
+      <section className="reading-paper relative flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden border-4 border-[#5c111d] bg-[#080709] shadow-[0_0_45px_rgba(150,0,20,.25)]" onClick={e => e.stopPropagation()}>
         <header className="relative shrink-0 border-b-2 border-[#681421] bg-[#10090c] px-5 py-4 text-center">
           <div className="absolute left-3 top-3 h-2 w-2 border border-[#9d1c30]" />
           <button onClick={onClose} aria-label="Закрыть книгу" title="Закрыть книгу" className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center border-2 border-[#b31d35] bg-[#260b12] font-display text-xl leading-none text-[#ff6478] hover:bg-[#48101c]">×</button>
+          <div className="reading-pause-stamp mx-auto mb-2">СМЕНА НА ПАУЗЕ · ЧТЕНИЕ</div>
           <svg viewBox="0 0 100 76" className="mx-auto mb-1 h-12 w-16" aria-label="Красная пентаграмма">
             <circle cx="50" cy="38" r="31" fill="none" stroke="#9e142a" strokeWidth="1.5" />
             <polygon points="50,7 68,62 21,28 79,28 32,62" fill="none" stroke="#e01d38" strokeWidth="2.2" strokeLinejoin="miter" />
