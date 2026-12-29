@@ -11,7 +11,7 @@ func _check(condition: bool, message: String) -> bool:
 	return true
 
 func _run_tests() -> void:
-	var main_scene := load("res://scenes/main.tscn").instantiate()
+	var main_scene = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main_scene)
 	await process_frame
 	var manager = main_scene.shift_manager
@@ -28,7 +28,7 @@ func _run_tests() -> void:
 	main_scene.queue_free()
 	await process_frame
 
-	var story_scene := load("res://scenes/story.tscn").instantiate()
+	var story_scene = load("res://scenes/story.tscn").instantiate()
 	root.add_child(story_scene)
 	await process_frame
 	if not _check(story_scene.stage == 0, "New investigation did not start at stage zero"):
