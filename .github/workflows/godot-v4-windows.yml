@@ -153,6 +153,8 @@ jobs:
           $installedExe = Join-Path $installDir "Apteka24.exe"
           if (!(Test-Path $installedExe)) { throw "Installed game executable was not found" }
           if ((Get-Item $installedExe).Length -lt 1000000) { throw "Installed game executable is unexpectedly small" }
+          $gameProcess = Start-Process -FilePath $installedExe -ArgumentList @("--headless", "--quit-after", "120") -Wait -PassThru -NoNewWindow
+          if ($gameProcess.ExitCode -ne 0) { throw "Installed Windows game exited with code $($gameProcess.ExitCode)" }
           $uninstaller = Join-Path $installDir "unins000.exe"
           if (!(Test-Path $uninstaller)) { throw "Uninstaller was not created" }
           $uninstallProcess = Start-Process -FilePath $uninstaller -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART") -Wait -PassThru -NoNewWindow
