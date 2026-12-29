@@ -413,7 +413,7 @@ export function MistakeModal({ state: s, dispatch }: { state: GameState; dispatc
 
 /* ============================ ПАУЗА ============================ */
 export function PauseOverlay({ state: s, dispatch }: { state: GameState; dispatch: Dispatch<Action> }) {
-  if (!s.paused || s.phase !== 'shift') return null;
+  if (!s.paused || s.phase !== 'shift' || s.readingPauseReturn !== null) return null;
   return (
     <div className="dither-dark fixed inset-0 z-[97] flex items-center justify-center bg-abyss/90 p-3">
       <div className="pxframe w-full max-w-md bg-pine p-5 text-center">
