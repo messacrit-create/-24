@@ -48,7 +48,7 @@ export default function App() {
     return () => audio.setMusicTrackListener(null);
   }, []);
   useEffect(() => () => audio.stopAll(), []);
-  useEffect(() => { audio.setPaused(s.phase === 'shift' && s.paused); }, [s.paused, s.phase]);
+  useEffect(() => { audio.setPaused(s.phase === 'shift' && s.paused, s.readingPauseReturn !== null); }, [s.paused, s.phase, s.readingPauseReturn]);
 
   /* клавиши: Esc закрывает панели, Enter — разбор ошибки, P — пауза */
   useEffect(() => {
