@@ -187,6 +187,68 @@ export function Intro({ state: s, dispatch }: { state: GameState; dispatch: Disp
   );
 }
 
+/* ============================ СЮЖЕТНЫЕ СЦЕНЫ КАМПАНИИ ============================ */
+export function ChapterEventModal({ state: s, dispatch }: { state: GameState; dispatch: Dispatch<Action> }) {
+  const id = s.chapterEvent;
+  if (!id || s.phase !== 'shift') return null;
+  const scenes: Record<string, { chapter: string; title: string; text: string[]; note: string }> = {
+    gromov: { chapter: 'ГЛАВА II · БОЛЬНИЦА №13', title: 'АРХИВ ДОКТОРА ГРОМОВА', text: ['В архиве пахнет мокрой бумагой и хлоркой. На папке с номером Х-01 стоит подпись хирурга Громова. В журнале указано: контейнер доставляли не в операционную, а в старое подвальное отделение.', 'На полях красным карандашом: «Не вскрывать до сирены. Сердце должно оставаться холодным, пока дверь не ответит».'], note: 'Даниил фотографирует запись и добавляет её в досье.' },
+    zoe: { chapter: 'ГЛАВА II · БОЛЬНИЦА №13', title: 'ЗВОНОК МЕДСЕСТРЫ ЗОИ', text: ['Телефон в пустом ординаторском кабинете оживает. Женский голос говорит быстро и почти шёпотом: «Я Зоя. Вера не первая. Все пациенты слышат сирену до операции. Найдите журнал доноров, пока его не сожгли».', 'На заднем плане слышен металлический скрежет. Зоя произносит имя Ларисы — и связь обрывается.'], note: 'Сообщение сохранено. Теперь понятно, что больница участвовала в сокрытии пропаж.' },
+    krylov: { chapter: 'ГЛАВА II · БОЛЬНИЦА №13', title: 'ПРОТОКОЛ УЧАСТКОВОГО', text: ['Участковый Крылов кладёт на стол копию протокола. Пропавших видели на одном маршруте: аптека №24, остановка у морга, больница №13.', 'Дело закрыли за сутки до исчезновения Ларисы. Крылов признаётся, что подписал документ под давлением Громова. Он отдаёт Даниилу ключ от архивной комнаты и просит не называть его фамилию.'], note: 'Ключ и копия протокола добавлены в материалы расследования.' },
+    larisa_voice: { chapter: 'ГЛАВА III · ПОСЛЕДНЯЯ ДВЕРЬ', title: 'ГОЛОС ИЗ РАДИО', text: ['Приёмник сам переключается на пустую волну. Сквозь треск Даниил узнаёт голос Ларисы: «Если ты слышишь это, значит, дверь уже нашла тебя. Не отдавай ей своё имя. Она умеет говорить голосами тех, кого забрала».', 'На секунду музыка возвращается, но в отражении стекла губы Даниила продолжают двигаться.'], note: 'Предупреждение Ларисы сохранено в досье.' },
+    korolev: { chapter: 'ГЛАВА III · ПОСЛЕДНЯЯ ДВЕРЬ', title: 'ПОСЛЕДНЯЯ СТРАНИЦА КОРОЛЁВА', text: ['Между страницами книги Степана Королёва проступают строки, которых раньше не было. «Дверь — не проход в чужой мир. Дверь и есть тело того, кто ждёт снаружи».', 'Сердце Х-01 удерживает проход открытым. Ритуал не призывает сущность — он позволяет увидеть всех, кого она спрятала по ту сторону стекла.'], note: 'Теперь Даниил знает, что именно делает ритуал. Решение остаётся за ним.' },
+    last_door: { chapter: 'ГЛАВА III · ПОСЛЕДНЯЯ ДВЕРЬ', title: 'ОТРАЖЕНИЕ ЛАРИСЫ', text: ['Стекло витрины темнеет изнутри. За ним стоят люди, пропавшие в предыдущие ночи. Даниил узнаёт медсестру Зою, рабочего с завода и наконец Ларису.', 'Она прикладывает ладонь к стеклу. На запотевшей поверхности проступают слова: «Не открывай, если не готов остаться». Сирена начинает звучать внутри аптеки.'], note: 'Последняя улика найдена. Можно завершить ритуал или попытаться дожить до рассвета.' },
+  };
+  const scene = scenes[id];
+  if (!scene) return null;
+  const hospital = s.chapter === 2;
+  return (
+    <div className="fixed inset-0 z-[98] flex items-center justify-center overflow-y-auto bg-[#030506]/95 p-2 sm:p-5">
+      <section className="anim-fadeUp my-auto w-full max-w-2xl border-4 border-amber/80 bg-[#10130f] p-3 shadow-[8px_8px_0_#000] sm:p-5">
+        <div className="font-display text-[8px] tracking-widest text-amber">{scene.chapter}</div>
+        <h2 className="mt-2 font-display text-[14px] leading-relaxed text-bone sm:text-[18px]">{scene.title}</h2>
+        <div className="mt-3 overflow-hidden border-2 border-vein bg-[#080d0c]">
+          <svg viewBox="0 0 480 190" className="block w-full" shapeRendering="crispEdges" aria-label={hospital ? 'Палата и коридор больницы' : 'Тёмная дверь в отражении аптеки'}>
+            <rect width="480" height="190" fill={hospital ? '#17201e' : '#100d15'} />
+            {hospital ? (
+              <>
+                <rect x="22" y="18" width="180" height="110" fill="#263a39" stroke="#71827a" strokeWidth="5" />
+                <rect x="32" y="28" width="160" height="90" fill="#0c1719" />
+                <path d="M32 74 H192 M112 28 V118" stroke="#526963" strokeWidth="4" />
+                <rect x="252" y="28" width="188" height="132" fill="#252c29" stroke="#7b806f" strokeWidth="5" />
+                <rect x="270" y="102" width="148" height="32" fill="#a9b0a1" />
+                <rect x="282" y="86" width="56" height="20" fill="#d0d0b8" />
+                <rect x="340" y="91" width="62" height="12" fill="#748a80" />
+                <rect x="270" y="134" width="12" height="26" fill="#8b917e" /><rect x="404" y="134" width="12" height="26" fill="#8b917e" />
+                <rect x="214" y="38" width="20" height="12" fill="#c73a43" /><rect x="218" y="41" width="12" height="6" fill="#ffb5a0" />
+                <path d="M222 50 V82 M214 82 H230" stroke="#c73a43" strokeWidth="4" />
+                <rect x="18" y="164" width="444" height="8" fill="#56625a" />
+                <text x="30" y="152" fill="#d2cdb7" fontSize="12">АРХИВ · НОЧНОЕ ОТДЕЛЕНИЕ</text>
+              </>
+            ) : (
+              <>
+                <rect x="44" y="18" width="392" height="150" fill="#1c1a22" stroke="#6b4d59" strokeWidth="5" />
+                <rect x="60" y="32" width="360" height="122" fill="#08090e" />
+                <ellipse cx="240" cy="93" rx="70" ry="76" fill="#3b1228" stroke="#bd3656" strokeWidth="7" />
+                <ellipse cx="240" cy="93" rx="48" ry="58" fill="#08030c" />
+                <path d="M240 30 V156 M178 93 H302 M196 49 L284 137 M284 49 L196 137" stroke="#7b263e" strokeWidth="3" />
+                <circle cx="224" cy="82" r="5" fill="#d8e8d0" /><circle cx="256" cy="82" r="5" fill="#d8e8d0" />
+                <path d="M220 111 Q240 126 260 111" stroke="#d8e8d0" strokeWidth="3" fill="none" />
+                <text x="110" y="177" fill="#d9b8c2" fontSize="12">ТЫ УЖЕ СТОИШЬ ПО ТУ СТОРОНУ</text>
+              </>
+            )}
+          </svg>
+        </div>
+        <div className="mt-3 space-y-2.5">
+          {scene.text.map((paragraph, index) => <p key={index} className="text-[16px] leading-snug text-bone">{paragraph}</p>)}
+        </div>
+        <div className="mt-3 border-l-4 border-mint bg-[#142019] px-3 py-2 text-[14px] text-mint">{scene.note}</div>
+        <button onClick={() => { audio.click(); dispatch({ type: 'DISMISS_CHAPTER_EVENT' }); }} className="pxbtn mt-4 w-full border-mint bg-[#12240f] px-4 py-3 font-display text-[8px] text-mint">ЗАПИСАТЬ В ДОСЬЕ И ПРОДОЛЖИТЬ</button>
+      </section>
+    </div>
+  );
+}
+
 /* ============================ ФИНАЛЫ ============================ */
 export function Ending({ state: s, dispatch }: { state: GameState; dispatch: Dispatch<Action> }) {
   const [nickname, setNickname] = useState('AAA');
