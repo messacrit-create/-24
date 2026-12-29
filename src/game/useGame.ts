@@ -646,9 +646,10 @@ export function reducer(s: GameState, a: Action): GameState {
             const interruptedBandit = !!(
               fled && v.banditItem && n.ritualLetter && !n.ritualItems.includes(v.banditItem)
             );
+            const interruptedId = interruptedBandit ? n.current.id : null;
             n = {
               ...n, current: null,
-              queue: interruptedBandit ? [n.current.id, ...n.queue] : n.queue,
+              queue: interruptedId ? [interruptedId, ...n.queue] : n.queue,
               arrived: fled ? n.arrived - 1 : n.arrived,
               recipientDone: v.kind === 'recipient' ? false : n.recipientDone,
             };
