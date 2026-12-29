@@ -342,18 +342,26 @@ export function StoryMode({ onBack }: { onBack: () => void }) {
             </g>;
           }
           return <g key="player" transform={`translate(${s.x} ${s.y})`}>
-            <ellipse cy="14" rx="15" ry="6" fill="#101a14" opacity=".7"/>
-            <g>{moving&&<animateTransform attributeName="transform" type="translate" values="0 0;0 -2;0 0" dur=".42s" repeatCount="indefinite"/>}
-              <path d="M-8 5L-9 17H-2L0 6M2 6L3 17H10L8 5" fill="#303b43" stroke="#17231c" strokeWidth="2"/>
-              <path d="M-10 15H-2V19H-11ZM3 15H11V19H2Z" fill="#242b2a"/>
-              <path d="M-11 -14L-14 -7L-12 7L-8 10H8L12 7L14 -7L10 -14Z" fill="#3c5267" stroke="#17231c" strokeWidth="2"/>
-              <path d="M-8 -12L0 -6L8 -12L6 -2H-6Z" fill="#d0b98b"/>
-              <path d="M-10 -10L-15 -6L-13 2L-9 1M10 -10L15 -6L13 2L9 1" fill="#c49a78" stroke="#17231c" strokeWidth="2"/>
-              <path d="M-7 -26L7 -26L9 -15L6 -11H-6L-9 -15Z" fill="#c99f7b" stroke="#17231c" strokeWidth="2"/>
-              <path d="M-9 -26L-8 -32L-2 -35L7 -32L10 -26L6 -27L2 -29L-4 -26Z" fill="#302d2a" stroke="#17231c" strokeWidth="2"/>
-              <path d="M-5 -19H-2M4 -19H6" stroke="#29251f" strokeWidth="2"/>
-              <path d="M-5 -8L0 -3L5 -8" fill="none" stroke="#a34e43" strokeWidth="3"/>
-              <path d="M-12 -12L-17 -7L-16 4L-11 5" fill="#5b4638" stroke="#17231c" strokeWidth="2"/>
+            <ellipse cy="15" rx="19" ry="7" fill="#090f0c" opacity=".72"/>
+            <g>{moving&&<animateTransform attributeName="transform" type="translate" values="0 0;0 -2.5;0 0" dur=".42s" repeatCount="indefinite"/>}
+              <path d="M-9 5L-11 18L-3 19L0 7M2 7L4 19L12 17L9 4" fill="#343a3b" stroke="#171e1c" strokeWidth="2"/>
+              <path d="M-12 16L-2 17L-2 21L-14 21ZM4 17L13 15L15 20L4 22Z" fill="#171c1b" stroke="#0c1210" strokeWidth="2"/>
+              <path d="M-13 -13L-17 -7L-14 8L-10 11H10L14 7L16 -7L11 -14Z" fill="#344b45" stroke="#17231c" strokeWidth="2.5"/>
+              <path d="M-11 -12L-5 -17L0 -11L6 -17L11 -12L8 4L-8 4Z" fill="#50645a" stroke="#26352e" strokeWidth="1.5"/>
+              <path d="M-8 -13L0 -6L8 -13L5 -2H-5Z" fill="#b9a783" stroke="#343a31" strokeWidth="1.5"/>
+              <path d="M-3 -8L0 -4L3 -8L2 5H-2Z" fill="#8b463d" stroke="#472f2b" strokeWidth="1.5"/>
+              <path d="M-12 -10L-18 -6L-16 3L-12 5M12 -10L18 -6L16 3L12 5" fill="#344b45" stroke="#17231c" strokeWidth="2"/>
+              <path d="M-17 -5L-20 4L-15 7M17 -5L20 4L15 7" stroke="#b99170" strokeWidth="4" strokeLinecap="square"/>
+              <path d="M-9 -11L-13 -15L-11 -19L-5 -16M10 -11L14 -15L12 -19" fill="none" stroke="#1b2924" strokeWidth="3"/>
+              <path d="M-7 -24L7 -24L10 -14L7 -10H-7L-10 -14Z" fill="#c59b79" stroke="#17231c" strokeWidth="2"/>
+              <path d="M-9 -25L-10 -31L-5 -36L5 -36L10 -30L9 -25L4 -28L-4 -27Z" fill="#292a26" stroke="#17231c" strokeWidth="2"/>
+              <path d="M-8 -29L-3 -32L5 -31" fill="none" stroke="#7b6b56" strokeWidth="2"/>
+              <path d="M-5 -19H-2M4 -19H6" stroke="#29251f" strokeWidth="2.2"/>
+              <path d="M-4 -13L0 -11L4 -13" fill="none" stroke="#65483a" strokeWidth="1.8"/>
+              <path d="M-8 -2L-12 8L-9 10L-4 3M8 -2L12 8L9 10L4 3" fill="none" stroke="#b1a17e" strokeWidth="2"/>
+              <rect x="8" y="-10" width="7" height="13" fill="#66513d" stroke="#292d27" strokeWidth="1.5"/>
+              <path d="M11 -10L14 -14" stroke="#b5a27e" strokeWidth="2"/>
+              <path d="M-11 8H11" stroke="#8c8063" strokeWidth="2"/>
             </g>
           </g>;
         })}
