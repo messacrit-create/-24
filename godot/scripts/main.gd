@@ -13,6 +13,7 @@ var siren_label: Label
 var reference_panel: ColorRect
 var reference_label: Label
 var action_buttons: Array[Button] = []
+var last_siren_phase := "off"
 
 var interactables: Array[Dictionary] = [
 	{"name": "Журнал смены", "position": Vector2(600, 230), "text": "В журнале отмечены три странных ночных вызова. Последняя запись сделана чужим почерком."},
@@ -36,16 +37,18 @@ func _process(_delta: float) -> void:
 	_update_interaction_target()
 	if Input.is_action_just_pressed("interact"):
 		_interact()
+		AudioManager.play_ui()
 	if Input.is_action_just_pressed("serve"):
-		shift_manager.decide(true)
+		_decide(true)
 	if Input.is_action_just_pressed("reject"):
-		shift_manager.decide(false)
+		_decide(false)
 	if Input.is_action_just_pressed("book"):
-		shift_manager.toggle_book()
+		_toggle_book()
 	if Input.is_action_just_pressed("shutters"):
-		shift_manager.toggle_shutters()
+		_toggle_shutters()
 	if Input.is_action_just_pressed("pause"):
 		shift_manager.toggle_pause()
+		AudioManager.play_ui()
 	_refresh_shift_hud()
 
 func _update_interaction_target() -> void:
@@ -135,11 +138,11 @@ func _build_hud() -> void:
 	siren_label.add_theme_font_size_override("font_size", 14)
 	hud.add_child(siren_label)
 
-	_add_action_button("РАССЛЕДОВАНИЕ  [T]", Vector2(18, 110), func(): get_tree().change_scene_to_file("res://scenes/story.tscn"))
-	_add_action_button("ВЫДАТЬ  [F]", Vector2(790, 390), func(): shift_manager.decide(true))
-	_add_action_button("ОТКАЗАТЬ  [R]", Vector2(900, 390), func(): shift_manager.decide(false))
-	_add_action_button("КНИГА  [B]", Vector2(1020, 390), func(): shift_manager.toggle_book())
-	_add_action_button("СТАВНИ  [Q]", Vector2(1130, 390), func(): shift_manager.toggle_shutters())
+	_add_action_button("РАССЛЕДОВАНИЕ  [T]", Vector2(18, 110), _launch_story)
+	_add_action_button("ВЫДАТЬ  [F]", Vector2(790, 390), func(): _decide(true))
+	_add_action_button("ОТКАЗАТЬ  [R]", Vector2(900, 390), func(): _decide(false))
+	_add_action_button("КНИГА  [B]", Vector2(1020, 390), _toggle_book)
+	_add_action_button("СТАВНИ  [Q]", Vector2(1130, 390), _toggle_shutters)
 
 	prompt_label = Label.new()
 	prompt_label.position = Vector2(450, 550)
@@ -213,6 +216,13 @@ func _button_style(color: Color) -> StyleBoxFlat:
 func _refresh_shift_hud() -> void:
 	if shift_manager == null:
 		return
+	var phase := str(shift_manager.siren_phase)
+	if phase != last_siren_phase:
+		if phase == "warning":
+			AudioManager.play_siren()
+		elif phase == "off":
+			AudioManager.stop_siren()
+		last_siren_phase = phase
 	title_clock.text = "Даниил  •  Юбилейный  •  %s" % shift_manager.get_clock()
 	customer_label.text = shift_manager.get_current_text()
 	var appearance: Dictionary = shift_manager.get_current_appearance()
@@ -236,3 +246,26 @@ func _refresh_shift_hud() -> void:
 func _show_message(message: String) -> void:
 	message_label.text = message
 	message_label.add_theme_color_override("font_color", Color("#e0d4b8"))
+
+func _decide(serve: bool) -> void:
+	shift_manager.decide(serve)
+	if shift_manager.message_kind == "good":
+		AudioManager.play_confirm()
+	else:
+		AudioManager.play_error()
+
+func _toggle_book() -> void:
+	shift_manager.toggle_book()
+	AudioManager.play_ui()
+
+func _toggle_shutters() -> void:
+	shift_manager.toggle_shutters()
+	AudioManager.play_shutter()
+
+func _launch_story() -> void:
+	AudioManager.play_ui()
+	get_tree().change_scene_to_file("res://scenes/story.tscn")
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		get_tree().change_scene_to_file("res://scenes/menu.tscn")

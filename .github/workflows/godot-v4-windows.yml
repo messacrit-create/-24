@@ -47,13 +47,23 @@ jobs:
           godot --version
           godot --headless --path godot --editor --quit
 
-      - name: Launch main scene smoke test
+      - name: Launch main menu smoke test
         shell: bash
         run: |
           set -euxo pipefail
-          godot --headless --path godot --quit-after 120 2>&1 | tee "$RUNNER_TEMP/godot-runtime.log"
+          godot --headless --path godot --quit-after 120 res://scenes/menu.tscn 2>&1 | tee "$RUNNER_TEMP/godot-menu-runtime.log"
+          if grep -E "SCRIPT ERROR|Parse Error|Invalid call|Invalid set index" "$RUNNER_TEMP/godot-menu-runtime.log"; then
+            echo "Main menu smoke test detected a script error."
+            exit 1
+          fi
+
+      - name: Launch night-shift scene smoke test
+        shell: bash
+        run: |
+          set -euxo pipefail
+          godot --headless --path godot --quit-after 120 res://scenes/main.tscn 2>&1 | tee "$RUNNER_TEMP/godot-runtime.log"
           if grep -E "SCRIPT ERROR|Parse Error|Invalid call|Invalid set index" "$RUNNER_TEMP/godot-runtime.log"; then
-            echo "Runtime smoke test detected a script error."
+            echo "Night-shift smoke test detected a script error."
             exit 1
           fi
 

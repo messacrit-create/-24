@@ -91,6 +91,7 @@ const RESIDENTS := [
 var current_district := "center"
 var player_pos := Vector2(470, 410)
 var minute_accumulator := 0.0
+var step_cooldown := 0.0
 var stage := 0
 var day := 1
 var minute := 8 * 60
@@ -134,9 +135,13 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if modal == "":
 		var input_dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		step_cooldown = maxf(0.0, step_cooldown - delta)
 		if input_dir.length() > 0.05:
 			var direction := Vector2(input_dir.x - input_dir.y, (input_dir.x + input_dir.y) * 0.5).normalized()
 			player_pos += direction * 185.0 * delta
+			if step_cooldown <= 0.0:
+				AudioManager.play_step()
+				step_cooldown = 0.42
 			player_pos.x = clampf(player_pos.x, 100.0, 1180.0)
 			player_pos.y = clampf(player_pos.y, 100.0, 630.0)
 			energy = maxf(0.0, energy - delta * 0.035)
@@ -179,7 +184,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if modal != "":
 				_close_modal()
 			else:
-				get_tree().change_scene_to_file("res://scenes/main.tscn")
+				get_tree().change_scene_to_file("res://scenes/menu.tscn")
 
 func _toggle_modal(which: String) -> void:
 	if modal == which:
@@ -398,6 +403,7 @@ func _add_clue(place: Dictionary) -> void:
 		_show_dialog(place.name, "Здесь больше нет новых улик.")
 		return
 	clues.append(clue_id)
+	AudioManager.play_confirm()
 	var item := str(place.get("item", ""))
 	if item != "" and not items.has(item):
 		items.append(item)
@@ -412,6 +418,7 @@ func _add_clue(place: Dictionary) -> void:
 	_set_notice("НОВАЯ УЛИКА: %s" % str(place.get("title", "Неизвестная улика")))
 
 func _talk_to(resident: Dictionary) -> void:
+	AudioManager.play_ui()
 	var id := str(resident.id)
 	var current_trust := int(trust.get(id, 0))
 	var body := str(resident.secret)
@@ -443,6 +450,7 @@ func _travel(id: String) -> void:
 				_set_notice("Во второй город не попасть. Не найдена: %s." % seal)
 				return
 	current_district = id
+	AudioManager.play_ui()
 	player_pos = Vector2(district.spawn[0], district.spawn[1])
 	minute = (minute + 20) % 1440
 	energy = maxf(0.0, energy - 3.0)
@@ -453,6 +461,7 @@ func _travel(id: String) -> void:
 func _choose_ending(id: String) -> void:
 	ending = id
 	stage = 16
+	AudioManager.play_confirm()
 	var title := ""
 	var body := ""
 	match id:

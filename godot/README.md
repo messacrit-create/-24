@@ -3,7 +3,7 @@
 Native Godot 4 project for the version 4 rebuild. The previous Electron branch remains untouched.
 
 ## Run
-Open `godot/` in Godot 4.4.1 or newer. The main scene starts the night-shift mode. Press **T** or use the on-screen button to enter the investigation campaign.
+Open `godot/` in Godot 4.4.1 or newer. The game starts at the main menu. Choose the night shift or continue / restart the investigation campaign.
 
 ## Night shift controls
 - WASD / arrow keys — move Daniil.
@@ -14,6 +14,7 @@ Open `godot/` in Godot 4.4.1 or newer. The main scene starts the night-shift mod
 - Q — close / open the steel shutters during sirens.
 - P — pause the shift.
 - T — switch to the investigation campaign.
+- Esc — return to the main menu.
 
 The shift mode includes a timed queue of visitors, randomized authentic and forged prescriptions, medication and doctor reference data, patience, karma, siren warnings and 30-second siege events.
 
@@ -24,11 +25,14 @@ The shift mode includes a timed queue of visitors, randomized authentic and forg
 - J — review collected clues and the current objective.
 - I — open the inventory.
 - H — rest for six hours and recover energy.
-- Esc — close a panel or return to the night-shift scene.
+- Esc — close a panel or return to the main menu.
 
-The campaign prototype contains six districts, sixteen ordered investigation stages, scheduled residents, persistent clue / item progress, three seals and three endings.
+The campaign contains six districts, sixteen ordered investigation stages, scheduled residents, persistent clue / item progress, three seals and three endings.
 
-## Build
-GitHub Actions validates both scenes, launches headless runtime smoke tests, exports a Windows x64 executable, creates a portable ZIP and builds a Windows installer with Inno Setup. The installer job also tests silent installation and uninstallation.
+## Sound
+Procedural room-tone ambience, fluorescent hum, footsteps, interface tones, shutter impacts and a warning siren are synthesized at runtime. Overall volume is adjustable from the main menu.
+
+## Build and verification
+GitHub Actions validates the project, launches menu / night-shift / investigation scenes, runs a progression test through all clues and endings, exports a Windows x64 executable, creates a portable ZIP and builds a Windows installer. The installer job also tests silent installation and uninstallation.
 
 Workflow: `.github/workflows/godot-v4-windows.yml`
