@@ -351,10 +351,6 @@ func _open_place(place: Dictionary) -> void:
 	if required_stage > stage:
 		_show_dialog(place.name, "Дверь заперта. Сначала продвинь расследование: «%s»." % QUESTS[clampi(required_stage - 1, 0, QUESTS.size() - 1)])
 		return
-	if place.id == "busstop" or place.id == "station":
-		_toggle_modal("map")
-		_set_notice("Выбери район для поездки. Некоторые маршруты пока закрыты.")
-		return
 	if place.id == "pump" and stage < 11:
 		_show_dialog(place.name, "Дверь не поддаётся. Сначала прояви плёнку в гараже и прочитай письмо из Чёрного архива.")
 		return

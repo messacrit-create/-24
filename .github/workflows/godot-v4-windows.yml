@@ -67,6 +67,16 @@ jobs:
             exit 1
           fi
 
+      - name: Run gameplay progression smoke test
+        shell: bash
+        run: |
+          set -euxo pipefail
+          godot --headless --path godot --script res://tests/gameplay_smoke.gd 2>&1 | tee "$RUNNER_TEMP/godot-gameplay-test.log"
+          if grep -E "SCRIPT ERROR|Parse Error|Invalid call|Invalid set index|Gameplay smoke test failed" "$RUNNER_TEMP/godot-gameplay-test.log"; then
+            echo "Gameplay test reported an error."
+            exit 1
+          fi
+
       - name: Export Windows x64 executable
         shell: bash
         run: |
