@@ -284,10 +284,11 @@ export function reducer(s: GameState, a: Action): GameState {
             return item && !alreadyAwarded.has(item);
           })
         : [];
-      const currentIsLockedBandit = !loaded.ritualLetter && !!loadedCurrentVisitor?.banditItem;
-      const restoreCurrent = currentIsLockedBandit && loadedCurrentId
+      const currentBanditItem = loadedCurrentVisitor?.banditItem;
+      const currentIsLockedBandit = !loaded.ritualLetter && currentBanditItem !== undefined;
+      const restoreCurrent = !!(currentIsLockedBandit && loadedCurrentId && currentBanditItem
         && !unclaimedPastBandits.includes(loadedCurrentId)
-        && !alreadyAwarded.has(loadedCurrentVisitor.banditItem);
+        && !alreadyAwarded.has(currentBanditItem));
       if (currentIsLockedBandit) loaded.current = null;
       loaded.queue = [...unclaimedPastBandits, ...(restoreCurrent ? [loadedCurrentId] : []), ...pendingQueue];
       loaded.queueIdx = 0;
