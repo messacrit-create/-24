@@ -453,7 +453,7 @@ export function DebugGallery() {
       </div>
       <div id="fonttest" className="mt-3 space-y-1 bg-[#0d120f] p-3 text-bone">
         {([['Tiny5', 16], ['Tiny5', 24], ['Press Start 2P', 8], ['Press Start 2P', 16]] as [string, number][]).map(([f, sz]) => (
-          <div key={f + sz} style={{ fontFamily: `'${f}'`, fontSize: sz, lineHeight: 1.3 }}>{f} {sz}: Корвалол, капли 25 мл · 12 фл. по 150 капель · +5 −10 −50 · 05:59 · №2495 · 8 3 6 5 S B · Ёжик щиплет</div>
+          <div key={f + sz} style={{ fontFamily: `'${f}'`, fontSize: sz, lineHeight: 1.3 }}>{f} {sz}: Тихолар-Н, капли 25 мл · 12 фл. по 150 капель · +5 −10 −50 · 05:59 · №2495 · 8 3 6 5 S B · Ёжик щиплет</div>
         ))}
       </div>
       <div className="paper-px mt-3 flex flex-wrap items-end gap-4 p-3">
