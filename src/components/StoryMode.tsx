@@ -1,206 +1,193 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+type DistrictId = 'center' | 'residential' | 'industrial' | 'hospital' | 'outskirts';
+type Place = { id: string; name: string; district: DistrictId; x: number; y: number; kind: string; desc: string; color: string; lockedAt?: number; room: string[] };
+type Resident = { id: string; name: string; district: DistrictId; x: number; y: number; job: string; secret: string; from: number; to: number; color: string };
 type Clue = { id: string; title: string; text: string };
-type Resident = { id: string; name: string; x: number; y: number; job: string; secret: string; from: number; to: number };
-type Save = { x: number; y: number; minute: number; day: number; money: number; energy: number; clues: string[]; tasks: string[]; trust: Record<string, number>; visited: string[] };
+type Save = {
+  x: number; y: number; minute: number; day: number; money: number; energy: number;
+  clues: string[]; tasks: string[]; trust: Record<string, number>; visited: string[];
+  district?: DistrictId; questStage?: number; items?: string[]; ending?: string | null;
+  visitedPlaces?: string[]; choices?: Record<string, string>;
+};
 const SAVE_KEY = 'apteka24-story-v3-save';
+const initial: Save = { x: 470, y: 430, minute: 8 * 60, day: 1, money: 35, energy: 100, clues: [], tasks: [], trust: {}, visited: [], district: 'center', questStage: 0, items: [], ending: null, visitedPlaces: [], choices: {} };
+const districts: { id: DistrictId; name: string; subtitle: string; spawn: [number, number]; tint: string; description: string }[] = [
+  { id: 'center', name: 'ЦЕНТР', subtitle: 'Аптека · рынок · площадь', spawn: [470, 430], tint: '#435b43', description: 'Старая площадь, аптека №24, продуктовый и остановка. Здесь все знают друг друга, но никто не говорит прямо.' },
+  { id: 'residential', name: 'ЖИЛМАССИВ', subtitle: 'Панельные дворы · участковый', spawn: [470, 430], tint: '#4d5949', description: 'Панельные дома, детская площадка и тесные кухни. Соседи помнят ночь исчезновения лучше, чем хотят признать.' },
+  { id: 'industrial', name: 'ПРОМЗОНА', subtitle: 'Котельная · депо · гаражи', spawn: [470, 430], tint: '#514d43', description: 'За железной дорогой гудит котельная. Кабели уходят под землю, а рабочие смены давно не совпадают с табелями.' },
+  { id: 'hospital', name: 'БОЛЬНИЧНЫЙ ГОРОДОК', subtitle: 'Больница №13 · морг · архив', spawn: [470, 430], tint: '#465451', description: 'Корпуса больницы соединены переходами. На официальной схеме их меньше, чем видно из окна.' },
+  { id: 'outskirts', name: 'ОКРАИНА', subtitle: 'Автостанция · лес · насосная', spawn: [470, 430], tint: '#3e5146', description: 'Дорога к старой насосной обрывается у лесополосы. Здесь заканчиваются автобусные маршруты и начинаются чужие голоса.' },
+];
+const places: Place[] = [
+  { id:'pharmacy', name:'АПТЕКА №24', district:'center', x:470,y:365,kind:'Аптека',desc:'Место, где Денис работает и где Ларису видели в последний раз.',color:'#a9a078',room:['Торговый зал','Подсобка','Комната хранения'] },
+  { id:'shop', name:'ПРОДУКТОВЫЙ', district:'center', x:700,y:280,kind:'Магазин',desc:'Нина работает за кассой. На старых чеках не сходятся даты.',color:'#c69a62',room:['Торговый зал','Склад'] },
+  { id:'busstop', name:'АВТОСТАНЦИЯ', district:'center', x:510,y:125,kind:'Остановка',desc:'Последний автобус уходит после полуночи, хотя маршрут давно отменён.',color:'#7d9ca0',room:['Павильон расписаний'] },
+  { id:'club', name:'СТАРЫЙ КЛУБ', district:'center', x:140,y:145,kind:'Клуб',desc:'Закрытый клуб с фотографиями довоенного городка и знаком на стене.',color:'#927b9c',room:['Зрительный зал','Кабинет смотрителя'] },
+  { id:'notice', name:'ДОСКА ОБЪЯВЛЕНИЙ', district:'center', x:330,y:250,kind:'Доска',desc:'Объявления жильцов и заметки управляющей компании.',color:'#c4b58a',room:['Стенд объявлений'] },
+  { id:'apartment', name:'ДОМ ЛАРИСЫ · КВ. 17', district:'residential', x:300,y:170,kind:'Квартира',desc:'Квартира опечатана участковым. На подоконнике остались следы проявителя.',color:'#a78e70',lockedAt:1,room:['Прихожая','Кухня','Комната Ларисы'] },
+  { id:'yard', name:'ДВОР ПАНЕЛЬНОГО ДОМА', district:'residential', x:650,y:320,kind:'Двор',desc:'Скамейка, детская площадка и подъезд, где кто-то слышал ночной спор.',color:'#8a9b70',room:['Подъезд','Чердак'] },
+  { id:'police', name:'ОТДЕЛЕНИЕ МИЛИЦИИ', district:'residential', x:760,y:130,kind:'Милиция',desc:'Участковый Кравцов ведёт дело о пропаже, но часть страниц изъята.',color:'#778b82',lockedAt:1,room:['Приёмная','Кабинет участкового','Архив'] },
+  { id:'boiler', name:'КОТЕЛЬНАЯ №2', district:'industrial', x:250,y:180,kind:'Котельная',desc:'Павел обслуживает теплотрассу. В журнале ремонта есть несуществующий корпус.',color:'#a66f57',room:['Диспетчерская','Машинный зал','Подвал'] },
+  { id:'depot', name:'АВТОПАРК', district:'industrial', x:650,y:160,kind:'Автопарк',desc:'Миша знает, кто ездил на ночном автобусе без пассажирского билета.',color:'#8d987d',room:['Гараж','Комната механиков'] },
+  { id:'garages', name:'ГАРАЖНЫЙ КООПЕРАТИВ', district:'industrial', x:500,y:390,kind:'Гаражи',desc:'Старый гараж Ларисы открывается ключом, который лежит у Семёна.',color:'#8d795f',lockedAt:4,room:['Гараж №13','Смотровая яма'] },
+  { id:'hospital', name:'БОЛЬНИЦА №13', district:'hospital', x:500,y:150,kind:'Больница',desc:'Главный корпус. В регистратуре числится пациентка, которой официально нет.',color:'#87998e',lockedAt:3,room:['Регистратура','Терапевтическое отделение','Кабинет дежурного врача'] },
+  { id:'morgue', name:'ПАТОЛОГОАНАТОМИЧЕСКИЙ КОРПУС', district:'hospital', x:210,y:340,kind:'Морг',desc:'В журнале вскрытий есть запись с пустым номером и подписью заведующего.',color:'#8c9990',lockedAt:5,room:['Холодный коридор','Архив морга'] },
+  { id:'archive', name:'ЗАКРЫТЫЙ АРХИВ', district:'hospital', x:770,y:340,kind:'Архив',desc:'За стеной больничного архива скрыт служебный этаж, отсутствующий на плане.',color:'#777c72',lockedAt:6,room:['Читальный зал','Хранилище','Нижний уровень'] },
+  { id:'station', name:'СТАРАЯ АВТОСТАНЦИЯ', district:'outskirts', x:250,y:180,kind:'Автостанция',desc:'Водитель оставил здесь копию ведомости ночного рейса.',color:'#8b8d72',lockedAt:2,room:['Зал ожидания','Диспетчерская'] },
+  { id:'pump', name:'НАСОСНАЯ СТАНЦИЯ', district:'outskirts', x:690,y:300,kind:'Насосная',desc:'Заброшенное сооружение у лесополосы. Лариса оставила здесь последний след.',color:'#777f70',lockedAt:8,room:['Машинный зал','Подземная камера'] },
+];
 const residents: Resident[] = [
-  { id: 'nina', name: 'Нина', x: 690, y: 310, job: 'Продавщица продуктового', secret: 'Помнит необычную покупку Ларисы.', from: 7, to: 20 },
-  { id: 'valya', name: 'Тётя Валя', x: 300, y: 360, job: 'Жительница соседнего дома', secret: 'Слышала второй голос в аптеке после закрытия.', from: 8, to: 19 },
-  { id: 'pavel', name: 'Павел', x: 780, y: 430, job: 'Слесарь котельной', secret: 'Чинил кабель, уходящий к подвалу больницы.', from: 8, to: 18 },
-  { id: 'misha', name: 'Миша', x: 500, y: 165, job: 'Водитель автобуса', secret: 'Видел пассажира на последнем рейсе.', from: 6, to: 22 },
-  { id: 'semyon', name: 'Семён', x: 130, y: 170, job: 'Смотритель старого клуба', secret: 'Знает символ, который старше больницы.', from: 9, to: 18 },
+  {id:'nina',name:'Нина',district:'center',x:690,y:325,job:'Продавщица продуктового',secret:'Лариса купила батарейки и фотопроявитель. В чеке время на час позже, чем в кассовой ленте.',from:7,to:20,color:'#9c4c48'},
+  {id:'valya',name:'Тётя Валя',district:'residential',x:370,y:350,job:'Соседка Ларисы',secret:'В ту ночь она слышала, как Лариса спорила с человеком, который называл её по имени голосом самой Ларисы.',from:8,to:21,color:'#9a8055'},
+  {id:'pavel',name:'Павел',district:'industrial',x:300,y:360,job:'Слесарь котельной',secret:'Он подключал резервный кабель к больничному корпусу, которого нет на генеральном плане.',from:7,to:19,color:'#4d6c85'},
+  {id:'misha',name:'Миша',district:'center',x:500,y:165,job:'Водитель автобуса',secret:'Он отвёз Ларису к старой автостанции, но в зеркале заднего вида видел двух пассажиров.',from:6,to:23,color:'#596e56'},
+  {id:'semyon',name:'Семён',district:'center',x:130,y:190,job:'Смотритель клуба',secret:'Знак на фотографии клуба — метка старого общества, которое строило больничный корпус до войны.',from:9,to:18,color:'#75608b'},
+  {id:'kravtsov',name:'Кравцов',district:'residential',x:760,y:225,job:'Участковый',secret:'Дело Ларисы закрыли по распоряжению сверху. В папке осталась копия протокола с чужой подписью.',from:8,to:18,color:'#6e7c91'},
+  {id:'doctor',name:'Доктор Белова',district:'hospital',x:550,y:250,job:'Дежурный врач больницы №13',secret:'Лариса пришла сюда добровольно, чтобы остановить повторение эксперимента. Её держали не в палате.',from:8,to:20,color:'#a6b8ad'},
 ];
 const clues: Clue[] = [
-  { id: 'letter', title: 'Записка Ларисы', text: 'В аптечной книге обнаружена пометка: «Если меня не будет, ищи не в морге. Смотри, кто получает ночные поставки».' },
-  { id: 'receipt', title: 'Чек из магазина', text: 'Нина вспоминает, что Лариса покупала батарейки и проявитель в день исчезновения. Дата на чеке не совпадает с газетой.' },
-  { id: 'voice', title: 'Второй голос', text: 'Тётя Валя слышала разговор из закрытой аптеки. Лариса не могла быть одна.' },
-  { id: 'cable', title: 'Схема кабеля', text: 'Кабель от котельной уходит к служебному корпусу больницы, которого нет на городской схеме.' },
-  { id: 'route', title: 'Поздний автобус', text: 'В журнале маршрута есть рейс после расписания. Он заканчивается у служебного въезда больницы №13.' },
-  { id: 'symbol', title: 'Старый символ', text: 'Знак на фотографии старого клуба совпадает с меткой на архивной двери больницы.' },
+  {id:'letter',title:'Записка Ларисы',text:'«Если меня не будет, ищи не в морге. Смотри, кто получает ночные поставки. И не верь голосу за дверью».'},
+  {id:'receipt',title:'Чек с неверным временем',text:'Нина сохранила чек на батарейки и фотопроявитель. Кассовая лента показывает, что покупка прошла после официального времени закрытия магазина.'},
+  {id:'voice',title:'Свидетельство тёти Вали',text:'В ночь исчезновения Лариса разговаривала с собственным голосом. Второй собеседник знал то, чего не мог знать посторонний.'},
+  {id:'route',title:'Ведомость ночного рейса',text:'Автобус №13 сделал незарегистрированную остановку у старой автостанции. В списке пассажиров две одинаковые фамилии.'},
+  {id:'symbol',title:'Знак старого общества',text:'Символ на клубной фотографии встречается на фундаменте больницы. Это не медицинская маркировка, а знак границы.'},
+  {id:'cable',title:'Схема резервного кабеля',text:'От котельной к больнице проложен кабель питания на нижний уровень. На официальном плане этот этаж отсутствует.'},
+  {id:'police',title:'Подменённый протокол',text:'Кравцов показывает копию протокола: Лариса не покидала город через вокзал. Её дело закрыли до окончания поисков.'},
+  {id:'hospital-log',title:'Журнал приёма больницы',text:'В журнале есть запись о поступлении Ларисы под чужой фамилией. Её отметили как сотрудника ночной смены.'},
+  {id:'morgue',title:'Пустая строка морга',text:'В морге нет тела Ларисы. Пустая строка относится к пациенту, которого перевели в закрытый архив.'},
+  {id:'archive',title:'Чёрный архив',text:'Эксперимент больницы создавал проход в место, которое персонал называл «вторым городом». Лариса пыталась закрыть его изнутри.'},
+  {id:'photo',title:'Фотоплёнка Ларисы',text:'На проявленной плёнке видно, что в кадре рядом с Ларисой стоит её отражение, не повторяющее движение.'},
+  {id:'truth',title:'Последнее письмо',text:'Лариса жива. Она удерживает проход в насосной, пока отражение не научилось выходить в настоящий Юбилейный.'},
 ];
-const locations = [
-  { id: 'pharmacy', name: 'АПТЕКА №24', x: 475, y: 345, color: '#8b9b70', desc: 'Твоя отправная точка. На столе лежит старая аптечная книга.' },
-  { id: 'shop', name: 'ПРОДУКТОВЫЙ', x: 690, y: 275, color: '#c69a62', desc: 'Нина знает, кто заходил сюда в день исчезновения Ларисы.' },
-  { id: 'bus', name: 'ОСТАНОВКА', x: 510, y: 125, color: '#7d9ca0', desc: 'Последний автобус ходит не по расписанию.' },
-  { id: 'club', name: 'СТАРЫЙ КЛУБ', x: 130, y: 125, color: '#927b9c', desc: 'Здание закрыто, но смотритель Семён всё ещё приходит сюда.' },
-  { id: 'boiler', name: 'КОТЕЛЬНАЯ', x: 800, y: 390, color: '#a66f57', desc: 'Павел обслуживает старую систему отопления.' },
-  { id: 'hospital', name: 'БОЛЬНИЦА №13', x: 840, y: 135, color: '#778b82', desc: 'Пока закрыта. Нужны основания и доступ через служебный двор.' },
+const questNames = [
+  'Записка на полях','Чужое время','Голоса за стеной','Последний рейс','Знак на старой фотографии','Провод под землёй',
+  'Дело №13','Палата без пациента','Пустая строка','Чёрный архив','Фотография второго города','Найти Ларису'
 ];
-const initial: Save = { x: 470, y: 430, minute: 8 * 60, day: 1, money: 35, energy: 100, clues: [], tasks: [], trust: {}, visited: [], };
-
+const questDescriptions = [
+  'Осмотри аптечную книгу и найди записку, которую Лариса спрятала перед исчезновением.',
+  'Проверь чек в продуктовом и поговори с Ниной о ночной покупке.',
+  'Найди тётю Валю в жилмассиве и узнай, с кем разговаривала Лариса.',
+  'Сверь расписание автобуса с ведомостью Миши на старой автостанции.',
+  'Попроси Семёна объяснить символ на фотографии старого клуба.',
+  'Доберись до котельной и выясни, куда уходит резервный кабель.',
+  'Поговори с Кравцовым и получи копию закрытого дела.',
+  'Войди в больницу №13 и найди запись о ночном поступлении.',
+  'Проверь морг: выясни, почему тело Ларисы не зарегистрировано.',
+  'Открой нижний уровень архива и прочитай документы об эксперименте.',
+  'Прояви плёнку в гараже Ларисы и найди на ней место последнего перехода.',
+  'Доберись до насосной станции, найди Ларису и реши, что делать с проходом.'
+];
 function readSave(): Save {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return initial;
-    const parsed = JSON.parse(raw) as Partial<Save>;
-    return { ...initial, ...parsed, trust: parsed.trust ?? {}, clues: parsed.clues ?? [], tasks: parsed.tasks ?? [], visited: parsed.visited ?? [] };
+    const p = JSON.parse(raw) as Partial<Save>;
+    return { ...initial, ...p, district: p.district ?? 'center', questStage: p.questStage ?? 0, items: p.items ?? [], ending: p.ending ?? null, visitedPlaces: p.visitedPlaces ?? [], choices: p.choices ?? {}, trust: p.trust ?? {}, clues: p.clues ?? [], tasks: p.tasks ?? [], visited: p.visited ?? [] };
   } catch { return initial; }
 }
-const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
-const timeText = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-function residentSpot(r: Resident, minute: number) {
-  const h = Math.floor(minute / 60);
-  if (r.id === 'nina') return h >= 7 && h < 20 ? { x: 690, y: 310 } : { x: 720, y: 365 };
-  if (r.id === 'valya') return h >= 11 && h < 13 ? { x: 690, y: 310 } : h >= 8 && h < 19 ? { x: 300, y: 360 } : { x: 270, y: 410 };
-  if (r.id === 'pavel') return h >= 8 && h < 18 ? { x: 780, y: 430 } : { x: 650, y: 420 };
-  if (r.id === 'misha') return h >= 6 && h < 22 ? { x: 500 + Math.sin(h * 0.8) * 90, y: 165 + Math.cos(h * 0.8) * 28 } : { x: 560, y: 195 };
-  return h >= 9 && h < 18 ? { x: 130, y: 170 } : { x: 190, y: 220 };
-}
+const clamp = (n:number,min:number,max:number) => Math.max(min,Math.min(max,n));
+const timeText = (m:number) => \`\${String(Math.floor(m/60)%24).padStart(2,'0')}:\${String(m%60).padStart(2,'0')}\`;
+const districtOf = (id:DistrictId) => districts.find(d=>d.id===id)!;
+const residentSpot = (r:Resident, minute:number) => {
+  const h=Math.floor(minute/60);
+  if(h<r.from||h>=r.to) return {x:r.x-35,y:r.y+42};
+  if(r.id==='nina') return {x:690,y:325};
+  if(r.id==='valya') return {x:h>=11&&h<13?650:370,y:h>=11&&h<13?300:350};
+  if(r.id==='misha') return {x:500+Math.sin(h*.8)*70,y:165+Math.cos(h*.8)*25};
+  return {x:r.x,y:r.y};
+};
+const buildingGlyph = (p:Place) => p.kind==='Доска'?'▤':p.kind==='Остановка'||p.kind==='Автостанция'?'▥':p.kind==='Милиция'?'✚':p.kind==='Больница'||p.kind==='Морг'?'✚':p.kind==='Котельная'?'♨':p.kind==='Клуб'?'♫':p.kind==='Аптека'?'✚':'▰';
 
 export function StoryMode({ onBack }: { onBack: () => void }) {
-  const [s, setS] = useState<Save>(() => readSave());
-  const [panel, setPanel] = useState<'none' | 'journal' | 'map' | 'inventory'>('none');
-  const [dialog, setDialog] = useState<{ title: string; text: string; choices?: { label: string; action: () => void }[] } | null>(null);
-  const [notice, setNotice] = useState('Исследуй двор. Поговори с соседями и проверь аптечную книгу.');
-  const [weather] = useState(() => ['Пасмурно', 'Мелкий дождь', 'Туман'][Math.floor(Math.random() * 3)]);
-  const [moving, setMoving] = useState(false);
-  useEffect(() => { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); }, [s]);
+  const [s,setS]=useState<Save>(()=>readSave());
+  const [panel,setPanel]=useState<'none'|'journal'|'map'|'inventory'|'evidence'|'quests'>('none');
+  const [room,setRoom]=useState<{place:Place;name:string}|null>(null);
+  const [dialog,setDialog]=useState<{title:string;text:string;choices?:{label:string;action:()=>void}[]}|null>(null);
+  const [notice,setNotice]=useState('Юбилейный не спит. Начни с аптечной книги.');
+  const [weather]=useState(()=>['Пасмурно','Мелкий дождь','Туман','Мокрый снег'][Math.floor(Math.random()*4)]);
+  const [moving,setMoving]=useState(false);
+  const district=(s.district??'center') as DistrictId;
+  const stage=s.questStage??0;
+  const currentPlaces=useMemo(()=>places.filter(p=>p.district===district),[district]);
+  const discovered=clues.filter(c=>s.clues.includes(c.id));
+  const progress=Math.round(Math.min(12,stage)/12*100);
+  const phase=s.minute>=360&&s.minute<540?'УТРО':s.minute>=540&&s.minute<1020?'ДЕНЬ':s.minute>=1020&&s.minute<1260?'ВЕЧЕР':'НОЧЬ';
+  const weatherIcon=weather==='Мелкий дождь'?'☂':weather==='Туман'?'≋':weather==='Мокрый снег'?'❄':'☁';
 
-  const addClue = useCallback((id: string) => {
-    const clue = clues.find(c => c.id === id);
-    if (!clue || s.clues.includes(id)) return;
-    setS(old => ({ ...old, clues: [...old.clues, id] }));
-    setNotice(`Новая улика: ${clue.title}`);
-  }, [s.clues]);
+  useEffect(()=>{localStorage.setItem(SAVE_KEY,JSON.stringify(s));},[s]);
+  const advance=(next:number,message:string)=>{setS(old=>({...old,questStage:Math.max(old.questStage??0,next),tasks:[...new Set([...old.tasks,\`quest-\${next}\`])]}));setNotice(message);};
+  const addClue=(id:string)=>{const clue=clues.find(c=>c.id===id);if(!clue||s.clues.includes(id))return;setS(old=>({...old,clues:[...old.clues,id]}));setNotice(\`Новая улика: \${clue.title}\`);};
+  const addItem=(id:string)=>setS(old=>({...old,items:[...new Set([...(old.items??[]),id])]}));
+  const travel=(to:DistrictId)=>{if(to==='hospital'&&stage<3){setNotice('Больничный городок закрыт. Сначала собери свидетельства в центре и жилмассиве.');return;}if(to==='outskirts'&&stage<8){setNotice('На окраину пока нет причин ехать. Найди след ночного рейса и документы больницы.');return;}setS(old=>({...old,district:to,x:districtOf(to).spawn[0],y:districtOf(to).spawn[1],energy:Math.max(0,old.energy-3)}));setPanel('none');setRoom(null);setNotice(\`Ты приехал: \${districtOf(to).name}. \${districtOf(to).description}\`);};
+  const move=useCallback((dx:number,dy:number)=>{setS(old=>({...old,x:clamp(old.x+dx,35,925),y:clamp(old.y+dy,65,500),energy:Math.max(0,old.energy-(Math.abs(dx)+Math.abs(dy)>.1?0.015:0))}));setMoving(true);},[]);
+  useEffect(()=>{const keys=new Set<string>();const down=(e:KeyboardEvent)=>{const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){e.preventDefault();keys.add(k);}if(k==='escape'){setDialog(null);setPanel('none');setRoom(null);}};const up=(e:KeyboardEvent)=>keys.delete(e.key.toLowerCase());const timer=window.setInterval(()=>{let dx=0,dy=0;if(keys.has('a')||keys.has('arrowleft'))dx-=3.5;if(keys.has('d')||keys.has('arrowright'))dx+=3.5;if(keys.has('w')||keys.has('arrowup'))dy-=3.5;if(keys.has('s')||keys.has('arrowdown'))dy+=3.5;if(dx||dy)move(dx,dy);else setMoving(false);},40);window.addEventListener('keydown',down);window.addEventListener('keyup',up);return()=>{window.clearInterval(timer);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);};},[move]);
 
-  const tick = useCallback(() => setS(old => { const minute = (old.minute + 1) % 1440; return { ...old, minute, day: old.day + (minute === 0 ? 1 : 0), energy: Math.max(0, old.energy - (old.minute % 12 === 0 ? 1 : 0)) }; }), []);
-  useEffect(() => {
-    const timer = window.setInterval(tick, 1200);
-    return () => window.clearInterval(timer);
-  }, [tick]);
+  const openPlace=(p:Place)=>{
+    if(p.lockedAt!==undefined&&stage<p.lockedAt){setDialog({title:p.name,text:\`Дверь заперта. Сначала продвинь расследование: «\${questNames[p.lockedAt-1]??'Предыдущие улики'}».\`});return;}
+    setS(old=>({...old,visitedPlaces:[...new Set([...(old.visitedPlaces??[]),p.id])],visited:[...new Set([...old.visited,p.id])]}));
+    const enter=(name:string)=>{setRoom({place:p,name});setNotice(\`Внутри: \${p.name} · \${name}\`);};
+    if(p.id==='pharmacy'){
+      if(!s.clues.includes('letter')){addClue('letter');addItem('Записка Ларисы');advance(1,'Ты нашёл записку. Лариса просит проверить ночные поставки.');}
+      setDialog({title:'Аптека №24 · подсобка',text:'Под старой аптечной книгой лежит сложенная вчетверо записка Ларисы: «Не ищи меня в морге. Смотри, кто получает ночные поставки. И не верь голосу за дверью». На полке — журнал поставок с вырванной страницей.',choices:[{label:'Осмотреть журнал поставок',action:()=>{addItem('Журнал ночных поставок');setDialog({title:'Журнал поставок',text:'В ночь исчезновения Ларисы в больницу №13 ушли две коробки фотохимикатов и батареи. Получатель подписался её фамилией.'});}},{label:'Выйти',action:()=>setDialog(null)}]});
+    } else if(p.id==='shop'){if(!s.clues.includes('receipt')){addClue('receipt');addItem('Чек и кассовая лента');advance(2,'Нина подтверждает странную покупку Ларисы.');}setDialog({title:'Продуктовый · Нина',text:'Нина достаёт чек и кассовую ленту. Лариса купила батарейки и проявитель после закрытия. «Я не стала задавать вопросов. Она выглядела так, будто за ней кто-то повторяет каждый шаг».',choices:[{label:'Спросить, кто был рядом',action:()=>{setS(old=>({...old,trust:{...old.trust,nina:Math.min(3,(old.trust.nina??0)+1)}}));setDialog({title:'Нина',text:'«У витрины стояла женщина в таком же пальто. Когда Лариса повернулась, та осталась смотреть прямо на стекло».'});}},{label:'Осмотреть склад',action:()=>enter('Склад')}]});}
+    else if(p.id==='busstop'||p.id==='station'){if(!s.clues.includes('route')){addClue('route');addItem('Ведомость ночного рейса');advance(4,'Ведомость подтверждает незарегистрированный рейс к больничному городку.');}setDialog({title:p.name,text:'В расписании поверх старого маршрута карандашом выведено 23:40. Ведомость показывает двух пассажиров с одной фамилией. Второй билет пробит без оплаты.',choices:[{label:'Сверить маршрут с Мишей',action:()=>{setDialog({title:'Миша · водитель',text:'«Я довёз Ларису до старой автостанции. Но в зеркале видел двоих. Один сидел рядом с ней, а второй стоял на дороге и не двигался, пока автобус не уехал».'});}},{label:'Забрать ведомость',action:()=>{addItem('Копия ведомости');setDialog(null);}}]});}
+    else if(p.id==='club'){if(!s.clues.includes('symbol')){addClue('symbol');addItem('Фотография старого клуба');advance(5,'Семён показывает знак общества на старой фотографии.');}setDialog({title:'Старый клуб · Семён',text:'Семён снимает со стены фотографию открытия клуба. «Это не герб. Так помечали места, где граница тонкая. Больницу строили на старом фундаменте. Лариса приходила сюда и искала этот знак».',choices:[{label:'Попросить ключ от гаража',action:()=>{addItem('Ключ от гаража №13');setDialog({title:'Семён',text:'«Лариса оставила ключ у меня. Сказала: если придёт Денис — отдай. Я надеялся, что ты не придёшь».'});}},{label:'Осмотреть кабинет',action:()=>enter('Кабинет смотрителя')}]});}
+    else if(p.id==='notice'){setDialog({title:'Доска объявлений',text:'Среди объявлений о пропавшем коте и ремонте крыши приколота записка: «Кто видел свет в окнах котельной после 02:00 — сообщить мастеру». Внизу нарисован тот же знак, что на фотографии клуба.'});}
+    else if(p.id==='apartment'){addClue('voice');addItem('Плёнка с диктофона');advance(3,'В квартире найдена запись ночного разговора.');setDialog({title:'Квартира Ларисы · кухня',text:'Квартира опечатана, но окно кухни не закрыто. На диктофоне сохранилась запись: Лариса спорит с кем-то, чей голос в точности повторяет её собственный. В конце записи слышно: «Насосная. Когда часы остановятся».',choices:[{label:'Забрать диктофон',action:()=>{addItem('Диктофон');setDialog(null);}}]});}
+    else if(p.id==='yard'){setDialog({title:'Двор панельного дома',text:'На скамейке тётя Валя оставила узелок с ключом от подъезда. На стене свежая надпись: «НЕ СМОТРИ В ОКНА, КОГДА ГОРИТ ТРЕТИЙ ЭТАЖ».',choices:[{label:'Поговорить с тётей Валей',action:()=>{addClue('voice');advance(3,'Тётя Валя подтверждает разговор с двойником Ларисы.');setDialog({title:'Тётя Валя',text:'«Я слышала её голос из закрытой квартиры. Потом из подъезда вышла Лариса — и одновременно за окном кто-то помахал ей рукой. Я больше не сплю с выключенным светом».'});}}]});}
+    else if(p.id==='police'){addClue('police');addItem('Копия протокола №13');advance(7,'Кравцов отдаёт копию закрытого дела.');setDialog({title:'Отделение милиции · Кравцов',text:'«Официально Лариса уехала. Неофициально дело закрыли приказом главврача. Вот копия протокола — подпись не моя. И ещё: в ночь пропажи больница вызвала автобус, которого нет в автопарке».',choices:[{label:'Спросить о больнице',action:()=>{setDialog({title:'Кравцов',text:'«Туда лучше не ходить одному. В журнале дежурств есть фамилия Беловой. Она единственная не подписала акт о закрытии корпуса».'});}},{label:'Забрать протокол',action:()=>setDialog(null)}]});}
+    else if(p.id==='boiler'){addClue('cable');addItem('Схема кабеля');advance(6,'Схема Павла открывает путь к больничному городку.');setDialog({title:'Котельная №2 · Павел',text:'Павел показывает кабель, уходящий под бетонный пол. «Его тянули к нижнему этажу больницы. Нас просили записать это как ремонт вентиляции. Но вентиляция не потребляет столько электричества».',choices:[{label:'Осмотреть диспетчерскую',action:()=>enter('Диспетчерская')},{label:'Попросить схему',action:()=>{addItem('Схема резервного питания');setDialog(null);}}]});}
+    else if(p.id==='depot'){setDialog({title:'Автопарк · Миша',text:'В ремонтной ведомости есть автобус №13, списанный десять лет назад. Его двигатель числится работающим каждую ночь. Миша узнаёт номер и бледнеет.'});}
+    else if(p.id==='garages'){if(!s.clues.includes('photo')){addClue('photo');addItem('Непроявленная фотоплёнка');advance(11,'В гараже найдена плёнка с последними снимками Ларисы.');}setDialog({title:'Гараж №13',text:'На верстаке проявочный бачок, увеличитель и конверт с надписью «Денису». На плёнке — насосная станция и две фигуры Ларисы. Одна из них смотрит прямо в объектив.',choices:[{label:'Проявить плёнку',action:()=>{addClue('photo');addItem('Проявленная фотография');setDialog({title:'Фотография',text:'На снимке отражение Ларисы стоит по другую сторону двери. На обороте её почерком: «Я внутри. Не открывай, пока не найдёшь три печати».'});}},{label:'Забрать конверт',action:()=>setDialog(null)}]});}
+    else if(p.id==='hospital'){if(!s.clues.includes('hospital-log')){addClue('hospital-log');addItem('Журнал приёма');advance(8,'Журнал подтверждает: Лариса поступила в больницу под чужой фамилией.');}setDialog({title:'Больница №13 · доктор Белова',text:'Белова закрывает дверь кабинета. «Лариса пришла сама. Она пыталась остановить эксперимент. Её не было в палате — её перевели вниз, в архивный этаж. Но туда нельзя идти без трёх печатей: медицинской, технической и старого общества».',choices:[{label:'Попросить доступ к моргу',action:()=>{addItem('Пропуск в морг');setDialog({title:'Белова',text:'«Возьми. Но там ты найдёшь не тело, а доказательство того, что её никогда не хоронили».'});}},{label:'Спросить о трёх печатях',action:()=>{addItem('Подсказка о трёх печатях');setDialog({title:'Белова',text:'«Медицинская — у меня. Техническая — в котельной. Третья — на фотографии клуба. Не собирай их после полуночи».'});}}]});}
+    else if(p.id==='morgue'){addClue('morgue');addItem('Журнал морга');advance(9,'В морге найдена пустая строка перевода в закрытый архив.');setDialog({title:'Патологоанатомический корпус',text:'Холодильная камера пуста. В журнале одна строка вырезана лезвием. На копии под косым светом проступает штамп «Перевод: нижний уровень». Тела Ларисы здесь не было.'});}
+    else if(p.id==='archive'){addClue('archive');addItem('Дело «Чёрный архив»');advance(10,'Ты открыл архив и узнал правду об эксперименте.');setDialog({title:'Чёрный архив · нижний уровень',text:'Папки описывают эксперимент «Зеркало»: больница пыталась удерживать копии людей в соседнем пространстве. Лариса обнаружила, что копии учатся выходить наружу. Она заперла проход изнутри, а сотрудники стерли её имя из документов. В деле есть координаты насосной станции и инструкция к трём печатям.',choices:[{label:'Прочитать письмо Ларисы',action:()=>{addClue('truth');addItem('Письмо Ларисы');advance(12,'Письмо указывает на насосную станцию. Лариса жива.');setDialog({title:'Письмо Ларисы',text:'«Денис, если ты читаешь это, значит, они снова нашли дорогу. Я жива, но держу дверь закрытой. Не пытайся заменить меня. Найди три печати и реши, что важнее: вернуть меня любой ценой или не дать второму городу выйти наружу».'});}},{label:'Закрыть дело',action:()=>setDialog(null)}]});}
+    else if(p.id==='pump'){if(stage<11){setDialog({title:'Насосная станция',text:'Дверь не поддаётся. Сначала прояви плёнку в гараже и прочитай письмо из чёрного архива.'});return;}addClue('truth');setDialog({title:'Насосная · за дверью',text:'За насосами мерцает узкий коридор. Лариса сидит у механизма с тремя пустыми гнёздами. Она жива, устала и выглядит старше, чем на фотографии. За её спиной в стекле движется ещё один Юбилейный.',choices:[{label:'ЗАПЕЧАТАТЬ ПРОХОД',action:()=>{setS(old=>({...old,ending:'sealed',choices:{...old.choices,final:'sealed'}}));setDialog({title:'Финал: Тихий город',text:'Денис устанавливает три печати. Проход схлопывается, а больничные корпуса впервые за много лет остаются тёмными. Лариса возвращается домой. В городе никто не верит её рассказу, но по ночам в окнах больше не появляется второе отражение.'});}},{label:'ВЫВЕСТИ ЛАРИСУ И УНИЧТОЖИТЬ МЕХАНИЗМ',action:()=>{setS(old=>({...old,ending:'rescue',choices:{...old.choices,final:'rescue'}}));setDialog({title:'Финал: Возвращение',text:'Денис и Лариса отключают насосы вручную. Коридор рушится за их спинами. Они выбираются наружу на рассвете; второй город остаётся по ту сторону. Лариса рассказывает правду следователю, но часть документов исчезает вместе с архивом.'});}},{label:'ОСТАТЬСЯ ПО ТУ СТОРОНУ ДВЕРИ',action:()=>{setS(old=>({...old,ending:'crossed',choices:{...old.choices,final:'crossed'}}));setDialog({title:'Финал: По ту сторону',text:'Денис занимает место Ларисы у механизма, чтобы она смогла выйти. Дверь закрывается. В Юбилейном Лариса возвращается одна, а в окне аптеки №24 теперь иногда виден Денис — по ту сторону стекла.'});}}]});}
+  };
 
-  const move = useCallback((dx: number, dy: number) => {
-    setS(old => ({ ...old, x: clamp(old.x + dx, 55, 905), y: clamp(old.y + dy, 70, 480) }));
-    setMoving(true);
-  }, []);
-  useEffect(() => {
-    const keys = new Set<string>();
-    const down = (e: KeyboardEvent) => {
-      const k = e.key.toLowerCase();
-      if (['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)) { e.preventDefault(); keys.add(k); }
-      if (k === 'escape') { setDialog(null); setPanel('none'); }
-    };
-    const up = (e: KeyboardEvent) => keys.delete(e.key.toLowerCase());
-    const timer = window.setInterval(() => {
-      let dx = 0, dy = 0;
-      if (keys.has('a') || keys.has('arrowleft')) dx -= 4;
-      if (keys.has('d') || keys.has('arrowright')) dx += 4;
-      if (keys.has('w') || keys.has('arrowup')) dy -= 4;
-      if (keys.has('s') || keys.has('arrowdown')) dy += 4;
-      if (dx || dy) move(dx, dy);
-      else setMoving(false);
-    }, 40);
-    window.addEventListener('keydown', down);
-    window.addEventListener('keyup', up);
-    return () => { window.clearInterval(timer); window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
-  }, [dialog, panel, move]);
+  const things=useMemo(()=>[
+    ...currentPlaces.map(p=>({id:p.id,name:p.name,x:p.x,y:p.y,type:'place' as const})),
+    ...residents.filter(r=>r.district===district).map(r=>({id:r.id,name:r.name,...residentSpot(r,s.minute),type:'resident' as const})),
+  ],[currentPlaces,district,s.minute]);
+  const nearest=things.map(t=>({...t,distance:Math.hypot(t.x-s.x,t.y-s.y)})).filter(t=>t.distance<78).sort((a,b)=>a.distance-b.distance)[0];
+  const interact=()=>{if(!nearest){setNotice('Подойди ближе к человеку или зданию.');return;}if(nearest.type==='place'){const p=places.find(v=>v.id===nearest.id);if(p)openPlace(p);return;}const r=residents.find(v=>v.id===nearest.id);if(!r)return;const trust=s.trust[r.id]??0;setDialog({title:r.name,text:\`\${r.job}. \${trust>0?r.secret:'«Здесь все друг друга знают. Что именно ты хочешь узнать?»'}\`,choices:[{label:'Спросить о Ларисе',action:()=>{setS(old=>({...old,trust:{...old.trust,[r.id]:Math.min(3,(old.trust[r.id]??0)+1)}}));if(r.id==='nina'){addClue('receipt');advance(2,'Нина рассказала о покупке Ларисы.');}if(r.id==='valya'){addClue('voice');advance(3,'Тётя Валя подтвердила ночной разговор.');}if(r.id==='pavel'){addClue('cable');advance(6,'Павел показал схему кабеля.');}if(r.id==='misha'){addClue('route');advance(4,'Миша подтвердил ночной рейс.');}if(r.id==='semyon'){addClue('symbol');advance(5,'Семён объяснил знак старого общества.');}if(r.id==='kravtsov'){addClue('police');advance(7,'Кравцов передал копию дела.');}if(r.id==='doctor'){addClue('hospital-log');advance(8,'Белова подтвердила перевод Ларисы.');}setDialog({title:r.name,text:r.secret});}},{label:'Предложить помощь',action:()=>{setS(old=>({...old,money:Math.max(0,old.money-5),trust:{...old.trust,[r.id]:Math.min(3,(old.trust[r.id]??0)+1)}}));setDialog({title:r.name,text:'«Спасибо. В этом городе давно никто никому не помогает просто так».'});}},{label:'Закончить разговор',action:()=>setDialog(null)}]});};
+  useEffect(()=>{const onKey=(e:KeyboardEvent)=>{if(e.key.toLowerCase()==='e'&&!dialog&&panel==='none'&&!room)interact();};window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey);},[dialog,panel,room,nearest]);
+  useEffect(()=>{const timer=window.setInterval(()=>setS(old=>{if(old.ending)return old;const minute=(old.minute+1)%1440;return{...old,minute,day:old.day+(minute===0?1:0),energy:Math.max(0,old.energy-(old.minute%16===0?1:0))};}),1400);return()=>window.clearInterval(timer);},[]);
+  const rest=()=>{setS(old=>({...old,minute:(old.minute+360)%1440,day:old.day+(old.minute+360>=1440?1:0),energy:Math.min(100,old.energy+45)}));setNotice('Ты отдохнул. Прошло шесть часов.');};
+  const districtPlaces=(id:DistrictId)=>places.filter(p=>p.district===id);
 
-  const nearest = useMemo(() => {
-    const things = [
-      ...locations.map(l => ({ id: l.id, name: l.name, x: l.x, y: l.y, type: 'location' as const })),
-      ...residents.map(r => ({ id: r.id, name: r.name, ...residentSpot(r, s.minute), type: 'resident' as const })),
-      { id: 'notice', name: 'ДОСКА ОБЪЯВЛЕНИЙ', x: 350, y: 250, type: 'notice' as const },
-    ];
-    return things.map(t => ({ ...t, distance: Math.hypot(t.x - s.x, t.y - s.y) })).filter(t => t.distance < 78).sort((a,b) => a.distance - b.distance)[0];
-  }, [s.minute, s.x, s.y]);
-
-  const interactNearest = useCallback(() => {
-    const things = [
-      ...locations.map(l => ({ ...l, type: 'location' as const })),
-      ...residents.map(r => ({ ...r, ...residentSpot(r, s.minute), type: 'resident' as const })),
-      { id: 'notice', name: 'ДОСКА ОБЪЯВЛЕНИЙ', x: 350, y: 250, type: 'notice' as const, desc: 'Объявления жильцов и заметки управляющей компании.' },
-    ];
-    const t = things.map(v => ({ ...v, distance: Math.hypot(v.x - s.x, v.y - s.y) })).filter(v => v.distance < 78).sort((a,b) => a.distance-b.distance)[0];
-    if (!t) { setNotice('Подойди ближе к человеку или объекту.'); return; }
-    if (t.type === 'resident') {
-      const r = residents.find(v => v.id === t.id)!;
-      const trust = s.trust[r.id] ?? 0;
-      const unlock = r.id === 'nina' ? 'receipt' : r.id === 'valya' ? 'voice' : r.id === 'pavel' ? 'cable' : r.id === 'misha' ? 'route' : 'symbol';
-      setDialog({ title: r.name, text: `${r.job}. ${trust > 0 ? r.secret : '«Я тут живу давно. Сначала скажи, зачем интересуешься?»'}`, choices: [
-        { label: 'Спросить о Ларисе', action: () => { setS(old => ({ ...old, trust: { ...old.trust, [r.id]: Math.min(3, (old.trust[r.id] ?? 0) + 1) } })); if (trust >= 0) addClue(unlock); setDialog({ title: r.name, text: r.secret }); } },
-        { label: 'Предложить помощь (+5 доверия)', action: () => { setS(old => ({ ...old, trust: { ...old.trust, [r.id]: Math.min(3, (old.trust[r.id] ?? 0) + 1), money: old.money } })); setDialog({ title: 'Разговор', text: '«Спасибо. В этом городе нечасто предлагают помощь просто так».' }); } },
-        { label: 'Закончить разговор', action: () => setDialog(null) },
-      ] });
-      return;
-    }
-    if (t.id === 'pharmacy') {
-      addClue('letter');
-      setDialog({ title: 'Аптека №24', text: 'В старой аптечной книге между страницами лежит записка Ларисы. Она просит проверить ночные поставки и не доверять первой версии событий.' });
-    } else if (t.id === 'hospital') {
-      if (s.clues.length < 3) setDialog({ title: 'Больница №13', text: 'Служебный вход заперт. Нужны хотя бы три независимые улики, чтобы понять, как попасть внутрь.' });
-      else { addClue('cable'); setDialog({ title: 'Служебный двор', text: 'Замок старый. За дверью пахнет мокрой бумагой и озоном. Ты нашёл проход к архивному корпусу.' }); }
-    } else if (t.id === 'shop') {
-      addClue('receipt');
-      setDialog({ title: 'Продуктовый', text: 'Нина отвлеклась на покупателей. На кассе остался чек с датой, которая не совпадает с газетной заметкой.' });
-    } else if (t.id === 'bus') {
-      addClue('route');
-      setDialog({ title: 'Остановка', text: 'В расписании выведен последний рейс, но кто-то карандашом дописал время 23:40.' });
-    } else if (t.id === 'club') {
-      addClue('symbol');
-      setDialog({ title: 'Старый клуб', text: 'На стене висит фотография открытия клуба. На заднем плане виден тот же знак, что позже появится в больнице.' });
-    } else if (t.id === 'boiler') {
-      addClue('cable');
-      setDialog({ title: 'Котельная', text: 'На схеме теплотрассы отмечен кабель, ведущий к больничному корпусу, которого нет на официальном плане.' });
-    } else {
-      setDialog({ title: 'Доска объявлений', text: '«Найден ключ от гаража. Справки о пропавших жильцах — у участкового. Не оставляйте двери подъезда открытыми».' });
-    }
-  }, [s, addClue]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key.toLowerCase() === 'e' && !dialog && panel === 'none') interactNearest(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [dialog, panel, interactNearest]);
-
-  const discovered = clues.filter(c => s.clues.includes(c.id));
-  const phase = s.minute >= 360 && s.minute < 540 ? 'УТРО' : s.minute >= 540 && s.minute < 1020 ? 'ДЕНЬ' : s.minute >= 1020 && s.minute < 1260 ? 'ВЕЧЕР' : 'НОЧЬ';
-  const weatherIcon = weather === 'Мелкий дождь' ? '☂' : weather === 'Туман' ? '≋' : '☁';
-  const progress = Math.min(100, Math.round(s.clues.length / clues.length * 100));
-
-  return (
-    <div className="fixed inset-0 z-[120] flex flex-col bg-[#101713] text-[#e4dfc7]">
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#53664e] bg-[#18251c] px-3 py-2">
-        <div><div className="font-display text-sm text-[#b8df91]">ЮБИЛЕЙНЫЙ · СЮЖЕТНЫЙ РЕЖИМ 3.0</div><div className="text-xs text-[#9aa88f]">ДЕНИС · ДЕНЬ {s.day} · {phase}</div></div>
-        <div className="flex items-center gap-3 text-xs"><span>{weatherIcon} {weather}</span><b className="text-lg text-[#b8df91]">{timeText(s.minute)}</b><span>₽ {s.money}</span><span>ЭНЕРГИЯ {s.energy}%</span><button className="border border-[#78916c] px-2 py-1" onClick={onBack}>В МЕНЮ</button></div>
-      </header>
-      <main className="relative min-h-0 flex-1 overflow-hidden">
-        <svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" className="h-full w-full" role="img" aria-label="Изометрический двор городка Юбилейный">
-          <defs><pattern id="grass" width="36" height="36" patternUnits="userSpaceOnUse"><rect width="36" height="36" fill="#435b43"/><path d="M4 8h3m16 18h4M9 31h2" stroke="#718064" strokeWidth="2"/></pattern><pattern id="road" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#454b46"/><path d="M2 5h4m9 13h5" stroke="#68716a"/></pattern></defs>
-          <rect width="960" height="540" fill="url(#grass)"/>
-          <path d="M0 300 L960 210 L960 350 L0 445Z" fill="url(#road)" stroke="#303b34" strokeWidth="5"/>
-          <path d="M380 0 L520 0 L580 540 L440 540Z" fill="url(#road)" opacity=".8"/>
-          <path d="M0 298 L960 210" stroke="#c5b88a" strokeWidth="3" strokeDasharray="22 20" opacity=".55"/>
-          <g opacity=".95">
-            <g transform="translate(40 40)"><rect x="0" y="35" width="180" height="115" fill="#9a927b" stroke="#343c35" strokeWidth="6"/><path d="M-12 38L90 0L195 38Z" fill="#714c42" stroke="#343c35" strokeWidth="6"/>{[25,75,125].map(x=><rect key={x} x={x} y="65" width="26" height="32" fill="#283d40" stroke="#d4c69a" strokeWidth="4"/>)}<text x="15" y="132" fill="#18231c" fontSize="13">СТАРЫЙ КЛУБ</text></g>
-            <g transform="translate(700 25)"><rect x="0" y="35" width="210" height="120" fill="#8b9587" stroke="#303b35" strokeWidth="6"/><path d="M-12 38L105 0L222 38Z" fill="#5a5550" stroke="#303b35" strokeWidth="6"/>{[25,75,125,175].map(x=><rect key={x} x={x} y="65" width="25" height="30" fill="#263e42" stroke="#d1c6a0" strokeWidth="4"/>)}<text x="15" y="137" fill="#17221b" fontSize="14">БОЛЬНИЦА №13</text></g>
-            <g transform="translate(360 310)"><rect x="0" y="32" width="185" height="90" fill="#b3a17b" stroke="#343c35" strokeWidth="6"/><path d="M-10 34L92 -5L195 34Z" fill="#674b3e" stroke="#343c35" strokeWidth="6"/><rect x="65" y="70" width="48" height="52" fill="#35443b"/><text x="15" y="22" fill="#e7dfc3" fontSize="13">АПТЕКА №24</text></g>
-            <g transform="translate(630 225)"><rect x="0" y="25" width="125" height="82" fill="#b6a276" stroke="#343c35" strokeWidth="5"/><path d="M-8 26L62 0L133 26Z" fill="#8a5a43" stroke="#343c35" strokeWidth="5"/><text x="12" y="94" fill="#202820" fontSize="12">МАГАЗИН</text></g>
-          </g>
-          <g>{[ [260,260],[300,260],[260,300],[300,300],[585,390],[625,390],[585,430],[625,430] ].map(([x,y],i)=><g key={i}><rect x={x} y={y} width="26" height="15" fill="#7e6246"/><rect x={x+3} y={y-10} width="20" height="14" fill="#52704b"/></g>)}</g>
-          <g>{locations.map(l=><g key={l.id} onClick={() => { setS(old => ({ ...old, x:l.x, y:l.y, visited: old.visited.includes(l.id)?old.visited:[...old.visited,l.id] })); setNotice(`Ты подошёл: ${l.name}. Нажми E для взаимодействия.`); }} className="cursor-pointer"><circle cx={l.x} cy={l.y} r="23" fill={l.color} opacity=".14"/><circle cx={l.x} cy={l.y} r="5" fill={l.color}/></g>)}</g>
-          {residents.map(r=>{const spot=residentSpot(r,s.minute);return <g key={r.id} transform={`translate(${spot.x} ${spot.y})`}><ellipse cy="12" rx="11" ry="5" fill="#1d2820" opacity=".5"/><rect x="-7" y="-13" width="14" height="20" fill={r.id==='nina'?'#9c4c48':r.id==='pavel'?'#4d6c85':r.id==='valya'?'#9a8055':r.id==='misha'?'#596e56':'#75608b'} stroke="#252d27" strokeWidth="2"/><rect x="-6" y="-23" width="12" height="11" fill="#c6a17d" stroke="#252d27" strokeWidth="2"/><text x="0" y="-30" fill="#f1e7c9" fontSize="12" textAnchor="middle">{r.name}</text></g>})}
-          <g transform={`translate(${s.x} ${s.y})`}><ellipse cy="13" rx="12" ry="5" fill="#1d2820" opacity=".65"/><rect x="-8" y="-15" width="16" height="24" fill="#344c65" stroke="#18231d" strokeWidth="2"/><rect x="-7" y="-27" width="14" height="13" fill="#c69d79" stroke="#18231d" strokeWidth="2"/><rect x="-8" y="-30" width="16" height="5" fill="#33352f"/>{moving && <path d="M-12 10l-5 5m29 -5l5 5" stroke="#e5d7b6" strokeWidth="2"/>}</g>
-          <g transform="translate(350 250)"><rect x="-18" y="-15" width="36" height="24" fill="#7d6647" stroke="#252d27" strokeWidth="3"/><text x="0" y="2" fill="#fff0ca" textAnchor="middle" fontSize="12">!</text></g>
-          {weather==='Мелкий дождь' && <g opacity=".3" stroke="#a8c9d0" strokeWidth="2">{Array.from({length:34},(_,i)=><path key={i} d={`M${(i*83)%960} 0l-16 38`} />)}</g>}
-          {weather==='Туман' && <rect width="960" height="540" fill="#c5d0c0" opacity=".18"/>}
-        </svg>
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/25"/>
-        <div className="absolute left-3 top-3 max-w-sm border border-[#829274] bg-[#17231ddd] p-3 text-xs shadow-lg"><b className="text-[#c7e59c]">ТЕКУЩАЯ ЗАДАЧА</b><p className="mt-1">{s.clues.length===0?'Зайди в аптеку и найди записку Ларисы.':s.clues.length<3?'Поговори с жителями и собери независимые свидетельства.':'Проверь служебный вход больницы №13.'}</p><p className="mt-2 text-[#aebc9d]">УЛИКИ: {s.clues.length}/{clues.length} · {progress}%</p></div>
-        <div className="absolute bottom-3 left-3 grid grid-cols-3 gap-1 sm:hidden">{[['','↑',''],['←','↓','→']].flat().map((v,i)=>v?<button key={i} onClick={()=>move(v==='←'?-28:v==='→'?28:0,v==='↑'?-28:v==='↓'?28:0)} className="h-10 w-10 border border-[#b8c991] bg-[#18251ce8] text-lg">{v}</button>:<span key={i} className="h-10 w-10" />)}</div>
-        {nearest && <button onClick={interactNearest} className="absolute bottom-4 left-1/2 -translate-x-1/2 border-2 border-[#d6c58e] bg-[#202b20ee] px-5 py-3 text-sm text-[#f3e8c8] shadow-lg">E · {nearest.type==='resident'?'ПОГОВОРИТЬ': 'ОСМОТРЕТЬ'}: {nearest.name}</button>}
-        <div className="absolute bottom-3 right-3 rounded border border-[#829274] bg-[#17231ddd] p-2 text-[11px]">WASD / ←↑↓→ — ходить · E — действие</div>
-      </main>
-      <footer className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-[#53664e] bg-[#18251c] px-3 py-2">
-        <div className="flex gap-2"><button onClick={() => setPanel('map')} className="border border-[#78916c] px-3 py-2 text-xs">КАРТА</button><button onClick={() => setPanel('journal')} className="border border-[#78916c] px-3 py-2 text-xs">ДНЕВНИК · {s.clues.length}</button><button onClick={() => setPanel('inventory')} className="border border-[#78916c] px-3 py-2 text-xs">РЮКЗАК</button><button onClick={() => { setS(old => ({...old, minute: (old.minute+360)%1440, day: old.day + (old.minute+360>=1440?1:0), energy: Math.min(100,old.energy+30)})); setNotice('Ты отдохнул. Прошло шесть часов.'); }} className="border border-[#78916c] px-3 py-2 text-xs">ОТДОХНУТЬ</button></div>
-        <span className="text-xs text-[#aebc9d]">{notice}</span>
-      </footer>
-      {panel!=='none' && <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/70 p-3"><section className="max-h-[80%] w-full max-w-xl overflow-auto border-2 border-[#84956f] bg-[#18251c] p-4 shadow-2xl"><div className="flex justify-between"><h2 className="text-lg text-[#c7e59c]">{panel==='journal'?'ДНЕВНИК РАССЛЕДОВАНИЯ':panel==='map'?'КАРТА ЮБИЛЕЙНОГО':'РЮКЗАК ДЕНИСА'}</h2><button onClick={()=>setPanel('none')} className="border px-2">ЗАКРЫТЬ</button></div>
-        {panel==='journal' && <div className="mt-4 space-y-3">{discovered.length===0?<p>Пока пусто. Осматривай места и разговаривай с людьми.</p>:discovered.map(c=><article key={c.id} className="border-l-2 border-[#b8df91] bg-black/20 p-3"><b>{c.title}</b><p className="mt-1 text-sm text-[#c2cbb7]">{c.text}</p></article>)}</div>}
-        {panel==='map' && <div className="mt-4 grid grid-cols-2 gap-2">{locations.map(l=><button key={l.id} onClick={()=>{setS(old=>({...old,x:l.x,y:l.y,visited:old.visited.includes(l.id)?old.visited:[...old.visited,l.id]}));setPanel('none');setNotice(`Маршрут проложен: ${l.name}`);}} className="border border-[#66775c] p-3 text-left"><b>{l.name}</b><p className="mt-1 text-xs text-[#aebc9d]">{l.desc}</p></button>)}</div>}
-        {panel==='inventory' && <div className="mt-4 grid grid-cols-2 gap-2 text-sm"><div className="border p-3">Кошелёк: ₽{s.money}</div><div className="border p-3">Энергия: {s.energy}%</div><div className="border p-3">Документы: {s.clues.length}</div><div className="border p-3">Найдено улик: {s.clues.length}</div><p className="col-span-2 text-xs text-[#aebc9d]">Ключевые улики нельзя выбросить или потерять.</p></div>}
-      </section></div>}
-      {dialog && <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/75 p-4"><section className="w-full max-w-lg border-2 border-[#b8c991] bg-[#1a261e] p-5 shadow-2xl"><div className="text-xs tracking-widest text-[#c4d99a]">ЮБИЛЕЙНЫЙ · РАЗГОВОР</div><h2 className="mt-2 text-xl">{dialog.title}</h2><p className="mt-4 leading-relaxed text-[#e0dec9]">{dialog.text}</p><div className="mt-5 flex flex-wrap gap-2">{(dialog.choices??[{label:'ПОНЯТНО',action:()=>setDialog(null)}]).map((c,i)=><button key={i} onClick={c.action} className="border border-[#8a9b70] bg-[#293b2b] px-3 py-2 text-sm">{c.label}</button>)}</div></section></div>}
-    </div>
-  );
+  return <div className="fixed inset-0 z-[120] flex flex-col bg-[#101713] text-[#e4dfc7]">
+    <header className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#53664e] bg-[#18251c] px-3 py-2">
+      <div><div className="font-display text-sm text-[#b8df91]">ЮБИЛЕЙНЫЙ · СЮЖЕТНАЯ КАМПАНИЯ</div><div className="text-xs text-[#9aa88f]">ДЕНИС · ДЕНЬ {s.day} · {phase} · {districtOf(district).name}</div></div>
+      <div className="flex flex-wrap items-center gap-3 text-xs"><span>{weatherIcon} {weather}</span><b className="text-lg text-[#b8df91]">{timeText(s.minute)}</b><span>₽ {s.money}</span><span>ЭНЕРГИЯ {Math.round(s.energy)}%</span><button className="border border-[#78916c] px-2 py-1" onClick={onBack}>В МЕНЮ</button></div>
+    </header>
+    <main className="relative min-h-0 flex-1 overflow-hidden">
+      <svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" className="h-full w-full" role="img" aria-label={\`Район \${districtOf(district).name} городка Юбилейный\`}>
+        <defs><pattern id="story-grass" width="36" height="36" patternUnits="userSpaceOnUse"><rect width="36" height="36" fill={districtOf(district).tint}/><path d="M4 8h3m16 18h4M9 31h2" stroke="#718064" strokeWidth="2"/></pattern><pattern id="story-road" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#454b46"/><path d="M2 5h4m9 13h5" stroke="#68716a"/></pattern></defs>
+        <rect width="960" height="540" fill="url(#story-grass)"/><path d="M0 300 L960 210 L960 350 L0 445Z" fill="url(#story-road)" stroke="#303b34" strokeWidth="5"/><path d="M380 0 L520 0 L580 540 L440 540Z" fill="url(#story-road)" opacity=".8"/><path d="M0 298 L960 210" stroke="#c5b88a" strokeWidth="3" strokeDasharray="22 20" opacity=".55"/>
+        {currentPlaces.map(p=><g key={p.id} onClick={()=>{setS(old=>({...old,x:p.x,y:p.y}));setNotice(\`Ты подошёл: \${p.name}. Нажми E для осмотра.\`);}} className="cursor-pointer"><ellipse cx={p.x} cy={p.y+13} rx="66" ry="38" fill="#172019" opacity=".32"/><rect x={p.x-54} y={p.y-34} width="108" height="62" fill={p.color} stroke="#303b35" strokeWidth="5"/><path d={\`M\${p.x-62} \${p.y-34}L\${p.x} \${p.y-67}L\${p.x+62} \${p.y-34}Z\`} fill="#624c40" stroke="#303b35" strokeWidth="5"/><rect x={p.x-9} y={p.y-8} width="18" height="36" fill="#303b35"/><text x={p.x} y={p.y+48} fill="#f1e7c9" fontSize="12" textAnchor="middle">{p.name}</text><circle cx={p.x+43} cy={p.y-45} r="12" fill="#1b2b20" stroke="#c7e59c" strokeWidth="2"/><text x={p.x+43} y={p.y-41} fill="#c7e59c" fontSize="13" textAnchor="middle">{buildingGlyph(p)}</text></g>)}
+        {residents.filter(r=>r.district===district).map(r=>{const spot=residentSpot(r,s.minute);return <g key={r.id} transform={\`translate(\${spot.x} \${spot.y})\`}><ellipse cy="12" rx="11" ry="5" fill="#1d2820" opacity=".5"/><rect x="-7" y="-13" width="14" height="20" fill={r.color} stroke="#252d27" strokeWidth="2"/><rect x="-6" y="-23" width="12" height="11" fill="#c6a17d" stroke="#252d27" strokeWidth="2"/><text x="0" y="-30" fill="#f1e7c9" fontSize="12" textAnchor="middle">{r.name}</text></g>;})}
+        <g transform={\`translate(\${s.x} \${s.y})\`}><ellipse cy="13" rx="12" ry="5" fill="#1d2820" opacity=".65"/><rect x="-8" y="-15" width="16" height="24" fill="#344c65" stroke="#18231d" strokeWidth="2"/><rect x="-7" y="-27" width="14" height="13" fill="#c69d79" stroke="#18231d" strokeWidth="2"/><rect x="-8" y="-30" width="16" height="5" fill="#33352f"/>{moving&&<path d="M-12 10l-5 5m29 -5l5 5" stroke="#e5d7b6" strokeWidth="2"/>}</g>
+        {weather==='Мелкий дождь'&&<g opacity=".25" stroke="#a8c9d0" strokeWidth="2">{Array.from({length:34},(_,i)=><path key={i} d={\`M\${(i*83)%960} 0l-16 38\`}/>)}</g>}{weather==='Туман'&&<rect width="960" height="540" fill="#c5d0c0" opacity=".18"/>}
+      </svg>
+      <div className="absolute left-3 top-3 max-w-sm border border-[#829274] bg-[#17231ddd] p-3 text-xs shadow-lg"><b className="text-[#c7e59c]">ГЛАВНОЕ ДЕЛО · {Math.min(stage+1,12)}/12</b><p className="mt-1 font-semibold">{stage>=12?'Лариса найдена':questNames[stage]}</p><p className="mt-1">{stage>=12?'Доберись до насосной станции и выбери судьбу прохода.':questDescriptions[stage]}</p><div className="mt-2 h-1.5 bg-black/50"><div className="h-full bg-[#b8df91]" style={{width:\`\${progress}%\`}}/></div><p className="mt-1 text-[#aebc9d]">УЛИКИ: {s.clues.length}/12 · {progress}%</p></div>
+      <div className="absolute right-3 top-3 border border-[#829274] bg-[#17231ddd] p-2 text-[11px]"><div className="font-semibold text-[#c7e59c]">РАЙОНЫ ГОРОДА</div><button onClick={()=>setPanel('map')} className="mt-1 border border-[#78916c] px-2 py-1">ОТКРЫТЬ КАРТУ</button></div>
+      <div className="absolute bottom-3 left-3 grid grid-cols-3 gap-1 sm:hidden">{['','↑','', '←','↓','→'].map((v,i)=>v?<button key={i} onClick={()=>move(v==='←'?-26:v==='→'?26:0,v==='↑'?-26:v==='↓'?26:0)} className="h-10 w-10 border border-[#b8c991] bg-[#18251ce8] text-lg">{v}</button>:<span key={i} className="h-10 w-10"/>)}</div>
+      {nearest&&!dialog&&!room&&<button onClick={interact} className="absolute bottom-4 left-1/2 -translate-x-1/2 border-2 border-[#d6c58e] bg-[#202b20ee] px-5 py-3 text-sm text-[#f3e8c8] shadow-lg">E · {nearest.type==='resident'?'ПОГОВОРИТЬ':'ОСМОТРЕТЬ'}: {nearest.name}</button>}
+      <div className="absolute bottom-3 right-3 rounded border border-[#829274] bg-[#17231ddd] p-2 text-[11px]">WASD / ←↑↓→ — ходить · E — действие</div>
+    </main>
+    <footer className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-[#53664e] bg-[#18251c] px-3 py-2">
+      <div className="flex flex-wrap gap-2"><button onClick={()=>setPanel('map')} className="border border-[#78916c] px-3 py-2 text-xs">ГОРОД</button><button onClick={()=>setPanel('quests')} className="border border-[#78916c] px-3 py-2 text-xs">ЗАДАНИЯ</button><button onClick={()=>setPanel('journal')} className="border border-[#78916c] px-3 py-2 text-xs">ДНЕВНИК · {s.clues.length}</button><button onClick={()=>setPanel('evidence')} className="border border-[#78916c] px-3 py-2 text-xs">УЛИКИ · {s.clues.length}</button><button onClick={()=>setPanel('inventory')} className="border border-[#78916c] px-3 py-2 text-xs">РЮКЗАК · {(s.items??[]).length}</button><button onClick={rest} className="border border-[#78916c] px-3 py-2 text-xs">ОТДОХНУТЬ</button></div><span className="text-xs text-[#aebc9d]">{notice}</span>
+    </footer>
+    {(panel!=='none'||room)&&<div className="absolute inset-0 z-30 flex items-center justify-center bg-black/75 p-3"><section className="max-h-[86%] w-full max-w-2xl overflow-auto border-2 border-[#84956f] bg-[#18251c] p-4 shadow-2xl"><div className="flex items-center justify-between gap-3"><h2 className="text-lg text-[#c7e59c]">{room?room.place.name+' · '+room.name:panel==='map'?'КАРТА ЮБИЛЕЙНОГО':panel==='quests'?'ЖУРНАЛ ЗАДАНИЙ':panel==='evidence'?'ДОСКА УЛИК':panel==='journal'?'ДНЕВНИК РАССЛЕДОВАНИЯ':'РЮКЗАК ДЕНИСА'}</h2><button onClick={()=>{setPanel('none');setRoom(null);}} className="border border-[#8a9b70] px-2 py-1">ЗАКРЫТЬ</button></div>
+      {room&&<div className="mt-4"><p className="text-sm text-[#d0d7c7]">{room.place.desc}</p><div className="mt-3 grid gap-2 sm:grid-cols-2">{room.place.room.map((r,i)=><button key={r} onClick={()=>setDialog({title:r,text:i===0?'В комнате пахнет пылью, сыростью и старой краской. На мебели видны свежие следы рук.':'В углу лежат бумаги, которые кто-то торопливо перебирал. Среди них попадаются записи с датами ночи исчезновения Ларисы.'})} className="border border-[#66775c] p-3 text-left">{r}<span className="block text-xs text-[#aebc9d]">Осмотреть помещение</span></button>)}</div></div>}
+      {panel==='map'&&<div className="mt-4 space-y-4">{districts.map(d=><article key={d.id} className="border border-[#66775c] p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div><b className="text-[#e4dfc7]">{d.name}</b><p className="text-xs text-[#aebc9d]">{d.subtitle}</p></div><button disabled={(d.id==='hospital'&&stage<3)||(d.id==='outskirts'&&stage<8)} onClick={()=>travel(d.id)} className="border border-[#8a9b70] px-3 py-2 text-xs disabled:opacity-40">{district===d.id?'ТЫ ЗДЕСЬ':'ПЕРЕЙТИ'}</button></div><p className="mt-2 text-xs text-[#c2cbb7]">{d.description}</p><div className="mt-2 flex flex-wrap gap-1">{districtPlaces(d.id).map(p=><span key={p.id} className="border border-[#52624c] px-2 py-1 text-[10px]">{p.name}{(p.lockedAt!==undefined&&stage<p.lockedAt)?' · ЗАКРЫТО':''}</span>)}</div></article>)}</div>}
+      {panel==='quests'&&<div className="mt-4 space-y-2">{questNames.map((q,i)=><article key={q} className={\`border p-3 \${i<stage?'border-[#78916c] bg-[#263626]':i===stage?'border-[#c7e59c] bg-[#293b2b]':'border-[#465447] opacity-60'}\`}><div className="flex justify-between gap-2"><b>{i+1}. {q}</b><span className="text-xs">{i<stage?'ВЫПОЛНЕНО':i===stage?'ТЕКУЩЕЕ':'ЗАКРЫТО'}</span></div><p className="mt-1 text-xs text-[#c2cbb7]">{questDescriptions[i]}</p></article>)}</div>}
+      {(panel==='journal'||panel==='evidence')&&<div className="mt-4 space-y-3">{discovered.length===0?<p>Пока пусто. Осматривай здания и разговаривай с жителями.</p>:discovered.map(c=><article key={c.id} className="border-l-2 border-[#b8df91] bg-black/20 p-3"><b>{c.title}</b><p className="mt-1 text-sm text-[#c2cbb7]">{c.text}</p></article>)}</div>}
+      {panel==='inventory'&&<div className="mt-4 grid grid-cols-2 gap-2 text-sm"><div className="border p-3">Кошелёк: ₽{s.money}</div><div className="border p-3">Энергия: {Math.round(s.energy)}%</div>{(s.items??[]).map(item=><div key={item} className="border border-[#66775c] p-3">{item}</div>)}{(s.items??[]).length===0&&<p>Пока пусто.</p>}</div>}
+    </section></div>}
+    {dialog&&<div className="absolute inset-0 z-40 flex items-center justify-center bg-black/80 p-4"><section className="w-full max-w-xl border-2 border-[#b8c991] bg-[#1a261e] p-5 shadow-2xl"><div className="text-xs tracking-widest text-[#c4d99a]">ЮБИЛЕЙНЫЙ · РАССЛЕДОВАНИЕ</div><h2 className="mt-2 text-xl">{dialog.title}</h2><p className="mt-4 whitespace-pre-line leading-relaxed text-[#e0dec9]">{dialog.text}</p><div className="mt-5 flex flex-wrap gap-2">{(dialog.choices??[{label:'ПОНЯТНО',action:()=>setDialog(null)}]).map((c,i)=><button key={i} onClick={c.action} className="border border-[#8a9b70] bg-[#293b2b] px-3 py-2 text-sm">{c.label}</button>)}</div></section></div>}
+    {s.ending&&<div className="absolute inset-0 z-50 flex items-center justify-center bg-black/90 p-5"><section className="max-w-xl border-2 border-[#c7e59c] bg-[#18251c] p-6 text-center"><div className="text-xs tracking-[.25em] text-[#c7e59c]">ИСТОРИЯ ЛАРИСЫ · ЗАВЕРШЕНА</div><h2 className="mt-3 text-2xl">{s.ending==='sealed'?'ТИХИЙ ГОРОД':s.ending==='rescue'?'ВОЗВРАЩЕНИЕ':'ПО ТУ СТОРОНУ'}</h2><p className="mt-4 text-sm leading-relaxed text-[#d0d7c7]">{s.ending==='sealed'?'Ты закрыл проход и вернул Ларису домой. Город продолжает жить, не зная, насколько близко был к исчезновению.':s.ending==='rescue'?'Ты вывел Ларису и уничтожил механизм. Рассказ о больнице станет известен, но многие документы потеряны.':'Ты остался по ту сторону, чтобы Лариса смогла вернуться. В аптеке №24 иногда видно твоё отражение.'}</p><div className="mt-5 flex flex-wrap justify-center gap-2"><button onClick={()=>{setS(old=>({...old,ending:null}));setDialog(null);}} className="border border-[#8a9b70] px-3 py-2">ПОСМОТРЕТЬ ГОРОД</button><button onClick={onBack} className="border border-[#8a9b70] px-3 py-2">В МЕНЮ</button></div></section></div>}
+  </div>;
 }
