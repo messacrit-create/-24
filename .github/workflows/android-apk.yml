@@ -2,7 +2,7 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, feature/1.1-shutters-endless-mode, feature/1.1.1-occult-book-music, feature/1.1.2-backpack-book-potato, feature/1.2.0-ritual-ending, feature/1.2.2-ritual-cutscene-items, feature/1.2.2-story-ui-polish, feature/2.0-investigation-expansion]
+    branches: [main, feature/1.1-shutters-endless-mode, feature/1.1.1-occult-book-music, feature/1.1.2-backpack-book-potato, feature/1.2.0-ritual-ending, feature/1.2.2-ritual-cutscene-items, feature/1.2.2-story-ui-polish, feature/2.0-investigation-expansion, feature/3.0-stardew-investigation]
     paths:
       - 'package.json'
       - 'package-lock.json'
