@@ -1,4 +1,5 @@
 name: Build Android APK
+# 1.3.7 prop polish: rebuild after the final scene layering and preview update.
 on:
   workflow_dispatch:
   push:
