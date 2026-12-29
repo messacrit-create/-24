@@ -14,6 +14,7 @@ import { PathologyBookModal } from './components/PathologyBookModal';
 import { InventoryModal } from './components/InventoryModal';
 import { AnatomicalHeartSvg } from './components/ItemSprites';
 import { Rects, type R } from './components/Portrait';
+import { StoryMode } from './components/StoryMode';
 
 const ICONS: Record<string, R[]> = {
   note: [[3, 0, 4, 1, ''], [3, 1, 1, 5, ''], [6, 1, 1, 4, ''], [1, 5, 3, 2, ''], [4, 4, 3, 2, '']],
@@ -38,6 +39,7 @@ export default function App() {
   const [autoNext, setAutoNext] = useState(true);
   const [radioOpen, setRadioOpen] = useState(false);
   const [inventoryOpen, setInventoryOpen] = useState(false);
+  const [storyMode, setStoryMode] = useState(false);
   const gallery = typeof window !== 'undefined' && window.location.hash.includes('gallery');
 
   useEffect(() => { audio.setMuted(muted); }, [muted]);
@@ -156,8 +158,9 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.mistakeReveal?.id]);
 
+  if (storyMode) return <StoryMode onBack={() => setStoryMode(false)} />;
   if (gallery) return <DebugGallery />;
-  if (s.phase === 'menu') return <Menu dispatch={dispatch} />;
+  if (s.phase === 'menu') return <Menu dispatch={dispatch} onStory={() => setStoryMode(true)} />;
   if (s.phase === 'intro') return <Intro state={s} dispatch={dispatch} />;
   if (s.phase === 'ending') return <Ending state={s} dispatch={dispatch} />;
 
