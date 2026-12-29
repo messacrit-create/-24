@@ -87,15 +87,16 @@ const RESIDENTS := [
 ]
 
 var current_district := "center"
-var player_pos := Vector2(470, 520)
+var player_pos := Vector2(470, 410)
+var minute_accumulator := 0.0
 var stage := 0
 var day := 1
 var minute := 8 * 60
 var money := 35
 var energy := 100.0
-var clues: Array[String] = []
-var items: Array[String] = []
-var visited: Array[String] = []
+var clues: Array = []
+var items: Array = []
+var visited: Array = []
 var trust: Dictionary = {}
 var inside_place: Dictionary = {}
 var nearest: Dictionary = {}
@@ -137,11 +138,15 @@ func _process(delta: float) -> void:
 			player_pos.x = clampf(player_pos.x, 100.0, 1180.0)
 			player_pos.y = clampf(player_pos.y, 100.0, 630.0)
 			energy = maxf(0.0, energy - delta * 0.035)
-		minute += int(delta * 60.0)
-		if minute >= 1440:
-			minute -= 1440
-			day += 1
-			energy = minf(100.0, energy + 10.0)
+		minute_accumulator += delta * 60.0
+		if minute_accumulator >= 1.0:
+			var elapsed_minutes := floori(minute_accumulator)
+			minute_accumulator -= float(elapsed_minutes)
+			minute += elapsed_minutes
+			if minute >= 1440:
+				minute -= 1440
+				day += 1
+				energy = minf(100.0, energy + 10.0)
 	notice_timer = maxf(0.0, notice_timer - delta)
 	_find_nearest()
 	_refresh_ui()
@@ -162,6 +167,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			_toggle_modal("journal")
 		KEY_I:
 			_toggle_modal("inventory")
+		KEY_H:
+			minute = (minute + 360) % 1440
+			day += 1 if minute < 360 else 0
+			energy = minf(100.0, energy + 55.0)
+			_set_notice("Даниил отдохнул. Прошло шесть часов, силы восстановлены.")
+			_save()
 		KEY_ESCAPE:
 			if modal != "":
 				_close_modal()
@@ -336,7 +347,7 @@ func _interact() -> void:
 				return
 
 func _open_place(place: Dictionary) -> void:
-	if int(place.get("locked", 0)) > stage:
+	if int(place.get("locked", 0)) > stage or int(place.get("stage", 0)) > stage:
 		_show_dialog(place.name, "Дверь заперта. Сначала продвинь расследование: «%s»." % QUESTS[clampi(int(place.locked) - 1, 0, QUESTS.size() - 1)])
 		return
 	if place.id == "busstop" or place.id == "station":
@@ -481,7 +492,7 @@ func _refresh_ui() -> void:
 	var quest_body := "Расследование завершено." if stage >= 16 else QUEST_TEXT[clampi(stage, 0, QUEST_TEXT.size() - 1)]
 	quest_label.text = "%s  /  %s\n%s" % [district_name, quest_name, quest_body]
 	stats_label.text = "%s\n₽ %d    ЭНЕРГИЯ %d%%\nУЛИКИ %d/15    ПРЕДМЕТЫ %d" % [district_name, money, roundi(energy), clues.size(), items.size()]
-	prompt_label.text = "E  —  %s" % nearest.name if not nearest.is_empty() and modal == "" else "WASD — движение · M — карта · J — улики · I — рюкзак · E — осмотр"
+	prompt_label.text = "E  —  %s" % nearest.name if not nearest.is_empty() and modal == "" else "WASD — движение · M — карта · J — улики · I — рюкзак · E — осмотр · H — отдых"
 	notice_label.text = notice
 
 	var clue_lines := "СОБРАННЫЕ УЛИКИ\n"
@@ -549,7 +560,7 @@ func _draw() -> void:
 		draw_line(Vector2(x + 14, 510), Vector2(x + 50, 510), Color("#1c2423", 0.22), 2)
 	# Puddles and debris.
 	for p in [Vector2(145, 470), Vector2(350, 570), Vector2(820, 455), Vector2(1100, 535)]:
-		draw_ellipse(p, Vector2(28, 8), Color("#73827c", 0.12))
+		draw_circle(p, 18, Color("#73827c", 0.12))
 		draw_line(p + Vector2(-14, 0), p + Vector2(13, 1), Color("#b0bba9", 0.18), 1)
 	# Building masses.
 	for p in PLACES:
@@ -566,7 +577,7 @@ func _draw() -> void:
 		elif p.id == "boiler":
 			base_color = Color("#625448")
 		var rect := Rect2(pos + Vector2(-48, -22), Vector2(96, 58))
-		draw_rect(rect.grow(5).position + Vector2(4, 8), rect.size.grow(5), Color("#111719", 0.35))
+		draw_rect(Rect2(rect.position + Vector2(4, 8), rect.size + Vector2(10, 10)), Color("#111719", 0.35))
 		draw_rect(rect, base_color)
 		draw_rect(Rect2(rect.position.x, rect.position.y, rect.size.x, 7), base_color.lightened(0.16))
 		draw_colored_polygon(PackedVector2Array([
