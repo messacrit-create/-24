@@ -232,3 +232,21 @@ body {
     repeating-linear-gradient(0deg, transparent 0 7px, rgba(220, 230, 190, .035) 7px 8px),
     linear-gradient(115deg, transparent 0 48%, rgba(0, 0, 0, .13) 49%, transparent 52%);
 }
+
+
+/* v1.3.0: единая глубина интерфейса, читаемый фокус и аккуратная мобильная подача. */
+:root { color-scheme: dark; }
+::selection { color: #07080a; background: #8df06a; }
+:focus-visible { outline: 2px solid #f0b428; outline-offset: 3px; }
+button, [role="button"] { -webkit-tap-highlight-color: transparent; }
+button:focus-visible { box-shadow: 0 0 0 2px #07080a, 0 0 0 4px #f0b428, 3px 3px 0 rgba(0,0,0,.75); }
+.pxframe { background-image: linear-gradient(145deg, rgba(141,240,106,.035), transparent 38%, rgba(0,0,0,.16)); }
+.paper-px, .book-px, .news-px { box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), 4px 4px 0 rgba(0,0,0,.55); }
+@media (max-width: 640px) {
+  body { font-size: 15px; }
+  .pxbtn { min-height: 40px; }
+  *::-webkit-scrollbar { width: 6px; height: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
