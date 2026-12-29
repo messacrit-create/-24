@@ -102,7 +102,7 @@ export const MEDICATIONS: Record<MedId, MedSpec> = {
     notes: 'Состав С-2 вызывает выраженную сонливость — строго один флакон.', stub: 'ЛИСТ №02 · ТИХ…',
   },
   analgin: {
-    id: 'analgin', code: 'Н-13/03', name: 'Болевирт 500 мг', casual: 'болейвирт',
+    id: 'analgin', code: 'Н-13/03', name: 'Болевирт 500 мг', casual: 'болевирт',
     validDose: '№10 · по 1 таб. при боли', form: 'Таблетки', category: 'Анальгетик · общий учёт',
     allowedDoctors: ['verbovskaya', 'korneev'],
     fake: { med: 'Болевирт 5000 мг', dose: '№90 · по 6 таб. каждый час', reason: 'Такой дозировки не существует: по эталону — Болевирт 500 мг, №10.' },
