@@ -1,56 +1,73 @@
 extends Node2D
 
-const TILE := 32
+const TILE_W := 64.0
+const TILE_H := 32.0
+const MAP_RADIUS := 15
 
 func _ready() -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	# Worn linoleum floor, painted in a restrained post-Soviet palette.
-	for y in range(0, 23):
-		for x in range(0, 41):
-			var base := Color("#343b3b") if (x + y) % 2 == 0 else Color("#303737")
-			draw_rect(Rect2(x * TILE, y * TILE, TILE, TILE), base)
-			if (x * 7 + y * 11) % 19 == 0:
-				draw_rect(Rect2(x * TILE + 8, y * TILE + 12, 3, 2), Color("#59605a", 0.25))
+	# Isometric floor plane: worn linoleum, uneven seams and scattered stains.
+	for ix in range(-MAP_RADIUS, MAP_RADIUS + 1):
+		for iy in range(-MAP_RADIUS, MAP_RADIUS + 1):
+			var center := _iso(Vector2(ix, iy))
+			var tile_color := Color("#343b3b") if (ix + iy) % 2 == 0 else Color("#303737")
+			_poly([
+				center + Vector2(0, -TILE_H * 0.5),
+				center + Vector2(TILE_W * 0.5, 0),
+				center + Vector2(0, TILE_H * 0.5),
+				center + Vector2(-TILE_W * 0.5, 0)
+			], tile_color)
+			if (ix * 13 + iy * 7) % 23 == 0:
+				draw_line(center + Vector2(-8, 2), center + Vector2(2, 5), Color("#69706a", 0.25), 1.0)
 
-	# Back wall and side walls.
-	draw_rect(Rect2(0, 0, 1280, 70), Color("#252c2d"))
-	draw_rect(Rect2(0, 0, 28, 720), Color("#22292a"))
-	draw_rect(Rect2(1252, 0, 28, 720), Color("#22292a"))
-	draw_rect(Rect2(28, 66, 1224, 5), Color("#6a5a49"))
-	for x in range(45, 1240, 110):
-		draw_rect(Rect2(x, 15, 2, 42), Color("#414849"))
+	# Back wall, faded plaster and cold fluorescent strips.
+	_poly([Vector2(640, 72), Vector2(1120, 312), Vector2(1120, 344), Vector2(640, 104)], Color("#252c2d"))
+	_poly([Vector2(160, 312), Vector2(640, 72), Vector2(640, 104), Vector2(160, 344)], Color("#202728"))
+	for i in range(8):
+		var p := Vector2(245 + i * 105, 154 + i * 52)
+		draw_line(p, p + Vector2(56, 28), Color("#56605e", 0.65), 3.0)
 
-	# Shelves with medicine boxes and faded labels.
-	for shelf_y in [105, 190]:
-		draw_rect(Rect2(75, shelf_y, 420, 15), Color("#554b3d"))
-		draw_rect(Rect2(75, shelf_y + 15, 420, 5), Color("#211f1b"))
-		for i in range(12):
-			var c := [Color("#8b8064"), Color("#65746d"), Color("#8b6557"), Color("#777d83")][i % 4]
-			draw_rect(Rect2(87 + i * 32, shelf_y - 19, 21, 19), c)
-			draw_rect(Rect2(90 + i * 32, shelf_y - 15, 15, 3), Color("#c0b79b", 0.7))
+	# Medicine shelves along the rear-left wall.
+	for i in range(5):
+		var p := Vector2(310 + i * 64, 250 + i * 32)
+		_prism(p, 26, 18, 30, Color("#6a5a46"), Color("#40372e"), Color("#514537"))
+		for j in range(3):
+			draw_rect(Rect2(p.x - 19 + j * 13, p.y - 20, 9, 12), [Color("#8b8064"), Color("#65746d"), Color("#8b6557")][(i + j) % 3])
 
-	# Service counter, computer and desk lamp.
-	draw_rect(Rect2(680, 295, 430, 92), Color("#4a4035"))
-	draw_rect(Rect2(680, 295, 430, 9), Color("#79654b"))
-	draw_rect(Rect2(720, 265, 72, 30), Color("#1c2528"))
-	draw_rect(Rect2(728, 270, 56, 20), Color("#64736d"))
-	draw_rect(Rect2(945, 258, 24, 37), Color("#d0a76b"))
-	draw_circle(Vector2(957, 254), 19, Color("#d0a76b", 0.12))
+	# Main service counter and computer terminal.
+	_prism(Vector2(775, 435), 120, 48, 34, Color("#79654b"), Color("#40372f"), Color("#514438"))
+	draw_rect(Rect2(748, 380, 42, 27), Color("#1b2528"))
+	draw_rect(Rect2(752, 384, 34, 18), Color("#64736d"))
+	draw_rect(Rect2(830, 383, 10, 28), Color("#c59a5d"))
+	draw_circle(Vector2(835, 379), 22, Color("#d0a76b", 0.10))
 
-	# Filing cabinet, old fridge, noticeboard and staff door.
-	draw_rect(Rect2(1120, 110, 82, 170), Color("#53605d"))
-	draw_rect(Rect2(1128, 120, 66, 72), Color("#78827a"))
-	draw_rect(Rect2(1128, 202, 66, 68), Color("#394342"))
-	draw_rect(Rect2(540, 90, 92, 72), Color("#765b45"))
-	draw_rect(Rect2(548, 98, 76, 56), Color("#b2a17c"))
-	draw_line(Vector2(560, 110), Vector2(610, 110), Color("#66594a"), 2)
-	draw_line(Vector2(560, 121), Vector2(603, 121), Color("#66594a"), 2)
-	draw_rect(Rect2(30, 520, 95, 175), Color("#463c33"))
-	draw_rect(Rect2(40, 530, 75, 155), Color("#594b3d"))
-	draw_circle(Vector2(104, 608), 3, Color("#b99558"))
+	# Medicine refrigerator, filing cabinet and staff-room door.
+	_prism(Vector2(1005, 340), 36, 34, 92, Color("#78827a"), Color("#46504d"), Color("#59635e"))
+	draw_rect(Rect2(988, 275, 34, 38), Color("#aab0a2", 0.65))
+	draw_rect(Rect2(990, 318, 30, 4), Color("#313a39"))
+	_prism(Vector2(520, 365), 42, 30, 52, Color("#765b45"), Color("#49392f"), Color("#5b4638"))
+	draw_rect(Rect2(502, 326, 35, 29), Color("#b2a17c"))
+	draw_line(Vector2(508, 336), Vector2(530, 336), Color("#66594a"), 2)
+	draw_line(Vector2(508, 344), Vector2(528, 344), Color("#66594a"), 2)
 
-	# Cold fluorescent pools of light and dark edge falloff.
-	draw_rect(Rect2(0, 0, 1280, 720), Color("#071014", 0.12))
-	draw_rect(Rect2(0, 0, 1280, 8), Color("#090e10", 0.65))
+	# Light pools and moody vignette.
+	draw_circle(Vector2(760, 420), 185, Color("#d6c18a", 0.035))
+	draw_rect(Rect2(0, 0, 1280, 720), Color("#071014", 0.10))
+
+func _iso(tile: Vector2) -> Vector2:
+	return Vector2(640.0 + (tile.x - tile.y) * TILE_W * 0.5, 350.0 + (tile.x + tile.y) * TILE_H * 0.5)
+
+func _poly(points: PackedVector2Array, color: Color) -> void:
+	draw_colored_polygon(points, color)
+
+func _prism(center: Vector2, width: float, depth: float, height: float, top: Color, left: Color, right: Color) -> void:
+	var l := center + Vector2(-width, 0)
+	var t := center + Vector2(0, -depth * 0.5)
+	var r := center + Vector2(width, 0)
+	var b := center + Vector2(0, depth * 0.5)
+	var drop := Vector2(0, height)
+	_poly([l, b, b + drop, l + drop], left)
+	_poly([r, b, b + drop, r + drop], right)
+	_poly([l, t, r, b], top)
