@@ -72,7 +72,6 @@ export function StoryMode({ onBack }: { onBack: () => void }) {
     const down = (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
       if (['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)) { e.preventDefault(); keys.add(k); }
-      if (k === 'e' && !dialog && panel === 'none') interactNearest();
       if (k === 'escape') { setDialog(null); setPanel('none'); }
     };
     const up = (e: KeyboardEvent) => keys.delete(e.key.toLowerCase());
