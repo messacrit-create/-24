@@ -75,11 +75,7 @@ export function InventoryModal({ open, onClose, onReadBook, onStartRitual, state
             <p className="mt-2">На столе начерти мелом пятиконечную звезду в круге. Проведи металлической пылью вторую линию, чтобы замкнуть знак. Особый нож нужен, чтобы пустить кровь из собственной ладони и оставить одну каплю в центре звезды — так дверь узнает живого человека.</p>
             <p className="mt-2">Не произноси имён. Когда окно станет дверью, не смотри им в глаза. Они придут за тем, кто начертил знак. Я не смогла остановить их. Лариса».</p>
           </div>
-        ) : (
-          <div className="mt-3 border border-[#514632] bg-[#10120f] p-3 text-sm text-[#9f9a86]">
-            Письма Ларисы пока нет. После доставки сердца загляните к пожилому посетителю у окна.
-          </div>
-        )}
+        ) : null}
         {ritualReady && (
           <button onClick={onStartRitual} className="pxbtn mt-3 w-full border-2 border-[#df334c] bg-[#2a080e] px-4 py-3 text-left text-[#ff7180]">
             <span className="block font-display text-[10px]">НАЧЕРТИТЬ ПЕНТАГРАММУ НА СТОЛЕ</span>

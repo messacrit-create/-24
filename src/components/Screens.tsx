@@ -4,6 +4,7 @@ import { DOCTOR_LIST } from '../game/prescriptions';
 import { genVisitorBase } from '../game/visitors';
 import { audio } from '../game/audio';
 import { readSave, type Action, type GameState } from '../game/useGame';
+import { RITUAL_ENDING_ARTICLE } from '../game/newspaper';
 import { EntitySvg, PortraitSvg } from './Portrait';
 import { DoctorStamp, PixelSig, Prescription, RxStamp } from './Prescription';
 import { AnatomicalHeartSvg, CounterHeartG, PotatoFoilSvg } from './ItemSprites';
@@ -186,11 +187,6 @@ export function Intro({ state: s, dispatch }: { state: GameState; dispatch: Disp
 export function Ending({ state: s, dispatch }: { state: GameState; dispatch: Dispatch<Action> }) {
   const [nickname, setNickname] = useState('AAA');
   const [recordSaved, setRecordSaved] = useState(false);
-  useEffect(() => {
-    if (s.ending === 'ritual') {
-      try { localStorage.setItem('apteka24-ritual-ending-v1', 'true'); } catch { /* local storage unavailable */ }
-    }
-  }, [s.ending]);
   const saveRecord = () => {
     const name = nickname.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3).padEnd(3, 'X');
     try {
@@ -220,10 +216,10 @@ export function Ending({ state: s, dispatch }: { state: GameState; dispatch: Dis
       ],
     },
     deception: {
-      status: 'ОБМАН, СТОИВШИЙ ЖИЗНИ', title: 'ФОЛЬГА БЫЛА ЕЩЁ ТЁПЛОЙ', text: [
-        'Игорь Савельевич развернул свёрток дома, на кухонном столе, под лампой. Печёная картошка. С солью. Он смотрел на неё долго — а потом лёг на пол, потому что стоять больше было незачем.',
-        'К утру его не стало. Сердце, отданное сущности, не вернулось. А долги такой ночи всегда приходят к тому, кто их создал.',
-        'Лампа над прилавком мигнула и погасла навсегда. Из темноты за холодильником поднялось ТО, что вы впустили в свою ложь. Оно не спешило. Ваша душа пахла теплом — как картошка в фольге.',
+      status: 'НАДЕЖДА, КОТОРАЯ НЕ ДОШЛА', title: 'ФОЛЬГА БЫЛА ЕЩЁ ТЁПЛОЙ', text: [
+        'Игорь Савельевич не пошёл домой. Он почти бегом добрался до городской больницы №13, прижимая свёрток к груди. В операционной уже готовили его жену Веру: ей срочно требовалось донорское сердце, и врачи ждали только его.',
+        'В приёмном покое хирург развернул упаковку и увидел печёную картошку. Игорь не стал оправдываться — только прошептал: «Мне обещали, что я успею». Операцию пришлось отложить, а Веру вернули в палату под наблюдение.',
+        'Игорь просидел рядом до рассвета, держа её за руку. Когда Вера открыла глаза, она не спросила про сердце. Она лишь слабо улыбнулась: «Ты пришёл. Побудь со мной». На рассвете из соседнего региона сообщили о другом доноре, и врачи снова повезли её в операционную. Игорь остался в коридоре с пустой фольгой — впервые за ночь он заплакал от облегчения и стыда одновременно.',
       ],
     },
     'no-heart': {
@@ -318,6 +314,22 @@ export function Ending({ state: s, dispatch }: { state: GameState; dispatch: Dis
         <div className="mt-3 space-y-2.5">
           {content.text.map((p, i) => <p key={i} className="text-[16px] leading-snug text-bone">{p}</p>)}
         </div>
+
+        {id === 'ritual' && (
+          <section className="news-px mt-4 border-4 border-[#8a7652] p-3 text-[#211b12] shadow-[4px_4px_0_#000] sm:p-4">
+            <div className="border-b-2 border-[#6c5838] pb-2">
+              <div className="font-display text-[8px] leading-relaxed text-[#7a1e26]">{RITUAL_ENDING_ARTICLE.rubric}</div>
+              <h2 className="mt-2 font-display text-[13px] leading-relaxed text-[#17120c] sm:text-[16px]">{RITUAL_ENDING_ARTICLE.headline}</h2>
+              <p className="mt-2 text-[16px] font-semibold leading-snug text-[#3e3322]">{RITUAL_ENDING_ARTICLE.subhead}</p>
+            </div>
+            <div className="mt-3 space-y-2 text-[16px] leading-snug text-[#221c14]">
+              {RITUAL_ENDING_ARTICLE.paragraphs.map((paragraph, i) => <p key={i}>{paragraph}</p>)}
+            </div>
+            {RITUAL_ENDING_ARTICLE.quote && (
+              <blockquote className="mt-3 border-l-4 border-[#7a1e26] bg-[#c2b694] p-2.5 text-[16px] leading-snug text-[#291f14]">{RITUAL_ENDING_ARTICLE.quote}</blockquote>
+            )}
+          </section>
+        )}
 
         <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
           <div className={`border-2 p-2 text-center ${dark ? 'border-blood/60' : id === 'potato' ? 'border-amber' : 'border-mint'}`}>

@@ -362,6 +362,20 @@ export function buildPortrait(L: PixelLook): { rs: R[]; blink: R[] } {
     p(36, 32, 6, 1, '#e4e0d0'); p(42, 32, 1, 1, '#ff7a20');
     p(43, 30, 1, 2, 'rgba(210,210,210,.45)'); p(44, 27, 1, 2, 'rgba(210,210,210,.35)'); p(43, 24, 1, 2, 'rgba(210,210,210,.25)');
   }
+  // Финальный проход детализации: мелкие блики на ткани и прядях, разные для каждого посетителя.
+  for (let i = 0; i < 12; i++) {
+    const x = 8 + Math.floor(rnd() * 48);
+    const y = 47 + Math.floor(rnd() * 15);
+    if (x < 27 || x > 37) post.push([x, y, 1, 1, i % 4 === 0 ? C.hi : C.shade]);
+  }
+  if (L.hair !== 'bald') {
+    for (let i = 0; i < 5; i++) {
+      const x = 22 + Math.floor(rnd() * 20);
+      const y = 6 + Math.floor(rnd() * 7);
+      post.push([x, y, 1, 1, i % 2 === 0 ? H.hi : H.shade]);
+    }
+  }
+  post.push([22, 27, 1, 1, 'rgba(255,220,190,.22)'], [41, 27, 1, 1, 'rgba(255,220,190,.18)']);
   rs.push(...post);
 
   // моргание (тот, кто «не моргает», — действительно не моргает)

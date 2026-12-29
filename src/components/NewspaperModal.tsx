@@ -1,5 +1,5 @@
 import { useState, type Dispatch } from 'react';
-import { NEWSPAPER_ARTICLES, RITUAL_ENDING_ARTICLE } from '../game/newspaper';
+import { NEWSPAPER_ARTICLES } from '../game/newspaper';
 import { audio } from '../game/audio';
 import type { Action, GameState } from '../game/useGame';
 import { Rects, type R } from './Portrait';
@@ -57,9 +57,6 @@ export function NewspaperModal({ state: s, dispatch }: { state: GameState; dispa
   const [articles] = useState(() => {
     const pool = [...NEWSPAPER_ARTICLES];
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-    try {
-      if (localStorage.getItem('apteka24-ritual-ending-v1') === 'true') return [RITUAL_ENDING_ARTICLE, ...pool.slice(0, 2)];
-    } catch { /* local storage unavailable */ }
     return pool.slice(0, 3);
   });
   if (!s.newspaperOpen) return null;

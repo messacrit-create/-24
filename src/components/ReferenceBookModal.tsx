@@ -36,7 +36,7 @@ export function ReferenceBookModal({ state: s, dispatch }: { state: GameState; d
             </span>
           )}
           <span className="font-display text-[16px] leading-none text-mint">{clockAt(s.elapsed, s.shiftSeconds)}</span>
-          <button onClick={close} className="pxbtn border-mint bg-[#12240f] px-2.5 py-1.5 font-display text-[8px] leading-none text-mint">ЗАКРЫТЬ КНИГУ</button>
+          <button onClick={close} aria-label="Закрыть книгу" title="Закрыть книгу" className="pxbtn flex h-8 w-8 items-center justify-center border-2 border-mint bg-[#12240f] font-display text-xl leading-none text-mint">×</button>
         </div>
       </div>
 

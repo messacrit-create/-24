@@ -217,7 +217,8 @@ export function Scene({ state: s, dispatch, musicOn, onOpenRadio, onOpenInventor
   return (
     <div className="crt pxframe relative w-full select-none overflow-hidden bg-abyss" style={{ aspectRatio: '3 / 2' }}>
       <div className={`absolute inset-0 ${flicker ? 'flicker-scene' : 'idle-flicker'}`} style={breach ? { filter: 'saturate(.5) brightness(.8)' } : undefined}>
-        <img src="images/pharmacy-px.png" alt="Ночная аптека №24" className="pixelated absolute inset-0 h-full w-full" draggable={false} />
+        <img src="images/pharmacy-px.png" alt="Ночная аптека №24" className="pixelated absolute inset-0 h-full w-full" style={{ filter: 'contrast(1.08) saturate(1.08)' }} draggable={false} />
+        <div className="scene-detail-overlay pointer-events-none absolute inset-0 z-[2]" aria-hidden />
 
         {/* ===== окно выдачи: дождь, улица, посетитель ===== */}
         <svg
